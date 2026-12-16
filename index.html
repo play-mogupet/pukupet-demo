@@ -350,8 +350,14 @@ const INGREDIENTS = [
 
 let paused = false;
 /* ============ 사운드 (Web Audio 합성) ============ */
-let audioCtx = null, audioOn = true;
-function ac() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+let audioCtx = null, audioOn = true, audioDead = false;
+function ac() {
+  if (audioDead) return null;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  } catch (e) { audioDead = true; audioOn = false; return null; }
+}
 function tone(freq, dur, type, vol, slideTo) {
   if (!audioOn || paused) return;
   try {
@@ -901,7 +907,7 @@ const walk = { t:0, dur:20, y:0, vy:0, obstacles:[], hits:0, speed:3.2, scroll:0
 function startWalk() {
   if (save.stage === "egg") return toast(t("eggFirst"));
   hideToast();
-  mode = "walk"; walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0; walk.hits = 0; walk.done = false; walk.scroll = 0;
+  mode = "walk"; walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0; walk.hits = 0; walk.done = false; walk.scroll = 0; walk.lastStep = 0;
   walk.obstacles = [];
   for (let i = 0; i < 7; i++) walk.obstacles.push({ x: 420 + i * 190 + Math.random()*70, hit:false });
 }
