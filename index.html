@@ -1,0 +1,1212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>PUKUPET</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #2b3245; font-family: system-ui, "Noto Sans TC", "Noto Sans JP", "Noto Sans KR", sans-serif; overflow: hidden; }
+  #wrap { height: 100%; display: flex; align-items: center; justify-content: center; }
+  #device {
+    background: linear-gradient(160deg, #f7e8c9, #eed9ae);
+    border-radius: 28px; padding: 10px;
+    box-shadow: 0 18px 50px rgba(0,0,0,.45), inset 0 2px 0 #fff8;
+    width: min(96vw, calc(96vh * 0.52), 460px);
+  }
+  #screen { position: relative; border-radius: 18px; overflow: hidden; background: #fdf6e3; aspect-ratio: 9 / 17.5; }
+  canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; }
+  #hud {
+    position: absolute; top: 0; left: 0; right: 0; padding: 28px 12px 6px;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none;
+  }
+  .gauges { display: flex; flex-direction: column; gap: 4px; }
+  .gauge { display: flex; align-items: center; gap: 5px; font-size: 15px; }
+  .cells { display: flex; gap: 2px; }
+  .cell { width: 13px; height: 9px; border-radius: 2px; background: #0002; border: 1px solid #0003; }
+  .cell.on.hunger { background: #f2994a; } .cell.on.clean { background: #56ccf2; } .cell.on.mood { background: #f2c94c; }
+  .gauge.low .cells { animation: blink .7s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #coin { background: #fffdf4cc; border: 2px solid #e8d9ae; border-radius: 999px; padding: 3px 12px; font-weight: 800; color: #8a6d1f; font-size: 15px; }
+  #evo {
+    position: absolute; top: 92px; left: 12px; background: #fffdf4b8; border-radius: 10px;
+    padding: 5px 9px; font-size: 11px; color: #6b5a33; pointer-events: none; line-height: 1.5;
+  }
+  #evo .bar { display: inline-block; width: 44px; height: 7px; background: #0002; border-radius: 3px; vertical-align: middle; margin: 0 3px; overflow: hidden; }
+  #evo .fill { height: 100%; }
+  #toast {
+    position: absolute; top: auto; bottom: 92px; left: 50%; transform: translateX(-50%) scale(.9);
+    background: #1B365D; color: #fff; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 15px;
+    opacity: 0; transition: all .25s; pointer-events: none; white-space: nowrap; z-index: 5;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+  #buttons {
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 14px;
+    display: flex; justify-content: space-between; gap: 8px;
+    background: linear-gradient(transparent, #00000014 40%);
+  }
+  .btn {
+    flex: 1; height: 62px; border: none; border-radius: 16px; cursor: pointer;
+    background: #fffdf4; box-shadow: 0 4px 0 #d9c48f, 0 6px 12px #0002;
+    font-size: 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    transition: transform .08s;
+  }
+  .btn small { font-size: 11px; font-weight: 700; color: #7a6a45; }
+  .btn:active, .btn.sel { transform: translateY(3px); box-shadow: 0 1px 0 #d9c48f; background: #fff3cf; }
+  .btn.low { animation: blink .7s steps(2) infinite; }
+  
+</style>
+</head>
+<body>
+<div id="wrap"><div id="device"><div id="screen">
+  <canvas id="game" width="360" height="700"></canvas>
+  <div id="hud">
+    <div class="gauges">
+      <div class="gauge" id="g-hunger">🍙<div class="cells"></div></div>
+      <div class="gauge" id="g-clean">🫧<div class="cells"></div></div>
+      <div class="gauge" id="g-mood">💛<div class="cells"></div></div>
+    </div>
+    <div id="coin">🪙 0</div>
+  </div>
+  <div id="evo"></div>
+  <div id="toast"></div>
+  
+  <div id="buttons">
+    <button class="btn" data-act="snack">🍰<small>Snack</small></button>
+    <button class="btn" data-act="bath">🛁<small>Bath</small></button>
+    <button class="btn" data-act="walk">🌿<small>Walk</small></button>
+    <button class="btn" data-act="deco">🛋️<small>Decorate</small></button>
+  </div>
+</div></div></div>
+<script src="https://www.youtube.com/game_api/v1"></script>
+<script>
+"use strict";
+/* ============ SDK 어댑터 (Playables / 데모 목업) ============ */
+const SDK = (() => {
+  const inPlayables = typeof ytgame !== "undefined" && !!ytgame.IN_PLAYABLES_ENV;
+  if (inPlayables) {
+    const yt = ytgame;
+    return {
+      isPlayables: true,
+      firstFrameReady: () => yt.game.firstFrameReady(),
+      gameReady: () => yt.game.gameReady(),
+      loadData: () => yt.game.loadData(),
+      saveData: (d) => yt.game.saveData(d),
+      sendScore: (v) => yt.engagement.sendScore({ value: v }),
+      isAudioEnabled: () => yt.system.isAudioEnabled(),
+      onAudioEnabledChange: (cb) => yt.system.onAudioEnabledChange(cb),
+      onPause: (cb) => yt.system.onPause(cb),
+      onResume: (cb) => yt.system.onResume(cb),
+      getLanguage: () => yt.system.getLanguage(),
+      logError: () => { try { yt.health && yt.health.logError(); } catch (e) {} },
+    };
+  }
+  // 데모 목업 (실환경 아님). SDK 태그가 로드됐으면 저장은 메모리만 쓴다.
+  const sdkLoaded = typeof ytgame !== "undefined";
+  let mockSave = null, mockPauseCb = null, mockResumeCb = null;
+  return {
+    isPlayables: false,
+    firstFrameReady: () => {},
+    gameReady: () => {},
+    loadData: async () => mockSave,
+    saveData: async (d) => { mockSave = d; },
+    sendScore: async (v) => { window.__lastScore = v; },
+    isAudioEnabled: () => true,
+    onAudioEnabledChange: (cb) => { window.__mockAudio = (v) => cb(v); },
+    onPause: (cb) => { mockPauseCb = cb; window.__mockPause = () => mockPauseCb && mockPauseCb(); },
+    onResume: (cb) => { mockResumeCb = cb; window.__mockResume = () => mockResumeCb && mockResumeCb(); },
+    getLanguage: async () => "ja-JP",
+    logError: () => {},
+  };
+})();
+
+/* ============ 세이브 스키마 v1 + 마이그레이션 훅 ============ */
+const SAVE_VERSION = 1;
+const migrations = {
+  // 2: (s) => { s.seasonCoins = 0; return s; },  // 시즌 재화 도입 시
+  // 3: (s) => { s.dex2 = []; return s; },          // 도감 2세대 도입 시
+};
+function defaultSave() {
+  return {
+    version: SAVE_VERSION,
+    stage: "egg",            // egg | baby | juvenile | sleeping | adult-ready
+    generation: 1,
+    points: { snack: 0, bath: 0, walk: 0 },
+    careCount: 0,            // 현재 세대 진화 카운트
+    juvenileAxis: null,
+    dex: [],                 // 등록된 성체 id 목록
+    coins: 0,
+    gauges: { hunger: 3, clean: 4, mood: 4 },
+    furniture: [],           // 보유 가구 id
+    costumes: [], equippedCostume: null,
+    placedFurniture: null,
+    petName: null,
+    masteryTotal: 0,
+    totalCare: 0,
+    lastSeenTs: Date.now(),
+    maxSeenTs: Date.now(),
+    juvenileTs: null,
+    daily: { date: null, plays: 0 },
+    playsByGame: { snack: 0, bath: 0, walk: 0 },
+    lastGame: null, streak: 0,
+  };
+}
+function migrate(raw) {
+  if (!raw) return defaultSave();
+  try {
+    let s = JSON.parse(raw);
+    while (s.version < SAVE_VERSION) {
+      const step = migrations[s.version + 1];
+      if (!step) break;
+      s = step(s); s.version += 1;
+    }
+    return Object.assign(defaultSave(), s);
+  } catch (e) { return defaultSave(); }
+}
+let save = defaultSave();
+let saveTimer = null;
+function flushSave() {
+  clearTimeout(saveTimer);
+  save.lastSeenTs = Date.now();
+  save.maxSeenTs = Math.max(save.maxSeenTs, Date.now());
+  SDK.saveData(JSON.stringify(save)).catch(() => SDK.logError());
+}
+function persist() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flushSave, 400);
+}
+</script>
+<script>
+/* ============ 다국어 (docs/l10n-strings.md 기준) ============ */
+const I18N = {
+  ko: { snack:"간식", bath:"목욕", walk:"산책", deco:"꾸미기",
+    axis_snack:"먹보", axis_bath:"청결", axis_walk:"활동",
+    type_snack:"먹보형", type_bath:"청결형", type_walk:"활동형",
+    eggHint:"톡톡 두드려 보세요 ({n}/3)", eggStart:"알을 톡톡 두드려 보세요 🥚",
+    hatch:"🐣 {name} 탄생! 배고파 보여요", sleeping:"💤 자는 중… 돌봄은 코인만 쌓여요",
+    ready:"돌봄 버튼을 눌러 보세요", eggFirst:"먼저 알을 깨워 주세요 🥚",
+    sleepCare:"꿈속 돌봄 🪙+{coins} (진화는 내일)", evolve:"유년기 진화! {type} 💤 내일 만나요",
+    dexNew:"🎓 {name} 도감 등록! ({n}/12)", dexDup:"🎓 {name} 중복 보상 🪙+100",
+    dexComplete:"도감 12종 완성! 다음 업데이트 준비 중 ✨",
+    wake:"☀️ 일어났어요! 돌봄 3회면 성체 등록",
+    dexHud:"도감 {n}/12 · {gen}세대",
+    snackCut:"{ingredient} 선 따라 자르기", snackFeed:"펫 입으로 끌어 먹이기",
+    snackDrag:"입으로 끌어다 먹여 주세요 🍰",
+    bathTitle:"문질러 거품 닦기 {pct}%", bathHint:"70% 이상이면 아래로 스와이프해 헹구기",
+    bathNeed:"거품을 더 문질러 주세요 🫧 {pct}%",
+    walkTitle:"탭해서 점프! {sec}초",
+    decoTitle:"방 꾸미기 🪙{coins}", placed:"배치 중", place:"배치하기",
+    costume:"코스튬", equipped:"착용 중", equip:"착용하기",
+    needCoins:"코인이 부족해요 🪙{price}", bought:"{item} 구매!",
+    loading:"ぷく…" },
+  ja: { snack:"おやつ", bath:"おふろ", walk:"おさんぽ", deco:"もようがえ",
+    axis_snack:"くいしんぼう", axis_bath:"きれいずき", axis_walk:"げんき",
+    type_snack:"くいしんぼうタイプ", type_bath:"きれいずきタイプ", type_walk:"げんきタイプ",
+    eggHint:"トントンたたいてみて（{n}/3）", eggStart:"たまごをトントンしてみてね 🥚",
+    hatch:"🐣 {name} が生まれたよ！おなかがすいてるみたい", sleeping:"💤 おやすみ中…お世話はコインだけたまるよ",
+    ready:"お世話ボタンを押してみてね", eggFirst:"まずたまごを割ってね 🥚",
+    sleepCare:"ゆめのお世話 🪙+{coins}（進化はあした）", evolve:"こどもに進化！{type} 💤 またあした",
+    dexNew:"🎓 {name} をずかんに登録！（{n}/12）", dexDup:"🎓 {name} は重複ボーナス 🪙+100",
+    dexComplete:"ずかん12種コンプ！次のアップデートを準備中 ✨",
+    wake:"☀️ おきたよ！お世話3回で大人に登録",
+    dexHud:"ずかん {n}/12 · {gen}世代",
+    snackCut:"{ingredient} を線にそってカット", snackFeed:"お口までドラッグしてあげて",
+    snackDrag:"お口までドラッグしてね 🍰",
+    bathTitle:"こすってあわを落とそう {pct}%", bathHint:"70%以上になったら下へスワイプで流す",
+    bathNeed:"もう少しこすってね 🫧 {pct}%",
+    walkTitle:"タップでジャンプ！{sec}秒",
+    decoTitle:"もようがえ 🪙{coins}", placed:"設置中", place:"設置する",
+    costume:"コスチューム", equipped:"着用中", equip:"着用する",
+    needCoins:"コインが足りないよ 🪙{price}", bought:"{item} を買ったよ！",
+    loading:"ぷく…" },
+  zh: { snack:"點心", bath:"洗澡", walk:"散步", deco:"佈置",
+    axis_snack:"貪吃", axis_bath:"愛乾淨", axis_walk:"活力",
+    type_snack:"貪吃型", type_bath:"愛乾淨型", type_walk:"活力型",
+    eggHint:"輕輕點點看（{n}/3）", eggStart:"輕輕點點蛋吧 🥚",
+    hatch:"🐣 {name} 誕生！好像餓了", sleeping:"💤 睡覺中…照顧只會累積金幣",
+    ready:"按下照顧按鈕試試", eggFirst:"先敲開蛋吧 🥚",
+    sleepCare:"夢中照顧 🪙+{coins}（明天進化）", evolve:"幼年期進化！{type} 💤 明天見",
+    dexNew:"🎓 {name} 已收入圖鑑！（{n}/12）", dexDup:"🎓 {name} 重複獎勵 🪙+100",
+    dexComplete:"圖鑑12種完成！準備下次更新 ✨",
+    wake:"☀️ 起床了！照顧3次就能登記成體",
+    dexHud:"圖鑑 {n}/12 · 第{gen}代",
+    snackCut:"沿線切開{ingredient}", snackFeed:"拖到嘴邊餵牠",
+    snackDrag:"拖到嘴邊餵牠 🍰",
+    bathTitle:"搓洗泡泡 {pct}%", bathHint:"達70%後向下滑動沖洗",
+    bathNeed:"再搓一下泡泡 🫧 {pct}%",
+    walkTitle:"點擊跳躍！{sec}秒",
+    decoTitle:"佈置房間 🪙{coins}", placed:"擺放中", place:"擺放",
+    costume:"服裝", equipped:"穿戴中", equip:"穿上",
+    needCoins:"金幣不夠 🪙{price}", bought:"買下{item}了！",
+    loading:"噗咕…" },
+  en: { snack:"Snack", bath:"Bath", walk:"Walk", deco:"Decorate",
+    axis_snack:"Muncher", axis_bath:"Neat", axis_walk:"Active",
+    type_snack:"Muncher type", type_bath:"Neat type", type_walk:"Active type",
+    eggHint:"Tap to crack the egg ({n}/3)", eggStart:"Tap the egg to say hello 🥚",
+    hatch:"🐣 {name} hatched! Looks hungry", sleeping:"💤 Asleep… care only adds coins",
+    ready:"Try a care button", eggFirst:"Crack the egg first 🥚",
+    sleepCare:"Dream care 🪙+{coins} (evolves tomorrow)", evolve:"Evolved! {type} 💤 See you tomorrow",
+    dexNew:"🎓 {name} added! ({n}/12)", dexDup:"🎓 {name} duplicate bonus 🪙+100",
+    dexComplete:"All 12 collected! More coming ✨",
+    wake:"☀️ Awake! 3 care rounds to grow up",
+    dexHud:"Collection {n}/12 · Gen {gen}",
+    snackCut:"Slice the {ingredient} along the lines", snackFeed:"Drag it to the mouth",
+    snackDrag:"Drag it to the mouth 🍰",
+    bathTitle:"Scrub the bubbles {pct}%", bathHint:"At 70% or more, swipe down to rinse",
+    bathNeed:"Scrub a little more 🫧 {pct}%",
+    walkTitle:"Tap to jump! {sec}s",
+    decoTitle:"Room 🪙{coins}", placed:"Placed", place:"Place",
+    costume:"Costumes", equipped:"Wearing", equip:"Wear",
+    needCoins:"Not enough coins 🪙{price}", bought:"{item} bought!",
+    loading:"puku…" },
+};
+const ITEM_NAMES = {
+  ko: { rug:"둥근 러그", cushion:"방석", lamp:"별빛 램프", plant:"화분", sofa:"구름 소파", bookshelf:"책장", aquarium:"어항", tv:"미니 TV", bed:"포근 침대", piano:"피아노", fireplace:"벽난로", castle:"캣타워 성", bow:"리본", hat:"밀짚모자", glasses:"동그란 안경", crown:"왕관" },
+  ja: { rug:"まるいラグ", cushion:"クッション", lamp:"星あかりランプ", plant:"植木鉢", sofa:"雲のソファ", bookshelf:"本棚", aquarium:"水槽", tv:"ミニテレビ", bed:"ふかふかベッド", piano:"ピアノ", fireplace:"暖炉", castle:"ねこタワー城", bow:"リボン", hat:"むぎわら帽子", glasses:"まるメガネ", crown:"王冠" },
+  zh: { rug:"圓地毯", cushion:"坐墊", lamp:"星光燈", plant:"盆栽", sofa:"雲朵沙發", bookshelf:"書架", aquarium:"魚缸", tv:"迷你電視", bed:"軟綿床", piano:"鋼琴", fireplace:"壁爐", castle:"貓塔城堡", bow:"蝴蝶結", hat:"草帽", glasses:"圓框眼鏡", crown:"皇冠" },
+  en: { rug:"Round Rug", cushion:"Cushion", lamp:"Starlight Lamp", plant:"Plant Pot", sofa:"Cloud Sofa", bookshelf:"Bookshelf", aquarium:"Aquarium", tv:"Mini TV", bed:"Cozy Bed", piano:"Piano", fireplace:"Fireplace", castle:"Cat Tower Castle", bow:"Ribbon", hat:"Straw Hat", glasses:"Round Glasses", crown:"Crown" },
+};
+const SPECIES_NAMES = {
+  ko: { bath1:"반들냥", bath2:"거품햄", bath3:"비누곰", bath4:"반짝수달", snack1:"떡멍이", snack2:"푸딩토끼", snack3:"간식대장", snack4:"냠냠곰", walk1:"점프펭귄", walk2:"트램폴린여우", walk3:"줄넘기원숭이", walk4:"마라톤강아지" },
+  ja: { bath1:"ツヤニャン", bath2:"あわハム", bath3:"せっけんぐま", bath4:"きらきらカワウソ", snack1:"だんごわん", snack2:"プリンうさぎ", snack3:"おやつ番長", snack4:"ぱくぱくぐま", walk1:"ジャンプペンギン", walk2:"トランポリンぎつね", walk3:"なわとびざる", walk4:"マラソンわん" },
+  zh: { bath1:"亮亮貓", bath2:"泡泡倉鼠", bath3:"肥皂熊", bath4:"閃閃水獺", snack1:"麻糬汪", snack2:"布丁兔", snack3:"點心隊長", snack4:"嚼嚼熊", walk1:"跳跳企鵝", walk2:"彈跳狐", walk3:"跳繩猴", walk4:"馬拉松狗" },
+  en: { bath1:"Glossy Cat", bath2:"Bubble Hamster", bath3:"Soapy Bear", bath4:"Sparkle Otter", snack1:"Dango Pup", snack2:"Pudding Bunny", snack3:"Snack Boss", snack4:"Chompy Bear", walk1:"Jump Penguin", walk2:"Trampoline Fox", walk3:"Rope-Jump Monkey", walk4:"Marathon Pup" },
+};
+const INGREDIENT_NAMES = {
+  ko: ["딸기 케이크","주먹밥","푸딩","식빵","수박","치즈"],
+  ja: ["いちごケーキ","おにぎり","プリン","食パン","すいか","チーズ"],
+  zh: ["草莓蛋糕","飯糰","布丁","吐司","西瓜","起司"],
+  en: ["Strawberry Cake","Rice Ball","Pudding","Toast","Watermelon","Cheese"],
+};
+const NAMES_BY_LANG = {
+  ko: ["푸쿠","뭉치","콩이","보리","두부","몽실","모찌","하루","구름","보들"],
+  ja: ["プク","モチ","コロ","シロ","クー","ポポ","マメ","フワ","ココ","トト"],
+  zh: ["噗噗","湯圓","布丁","黑糖","麻糬","棉花","小豆","芝麻","圓圓","糖糖"],
+  en: ["Puku","Mochi","Bean","Barley","Tofu","Cloudy","Pea","Bubbles","Mimi","Pickle"],
+};
+let LANG = "en";
+function t(key, vars) {
+  let str = (I18N[LANG] && I18N[LANG][key]) || I18N.en[key] || key;
+  if (vars) for (const k in vars) str = str.replace("{" + k + "}", vars[k]);
+  return str;
+}
+function itemName(id) { return ITEM_NAMES[LANG][id] || ITEM_NAMES.en[id] || id; }
+function speciesName(sp) { return SPECIES_NAMES[LANG][sp.id] || sp.name; }
+function pickLang(tag) {
+  if (!tag) return "en";
+  const s = String(tag).toLowerCase();
+  if (s.startsWith("ja")) return "ja";
+  if (s.startsWith("zh-tw") || s.startsWith("zh-hk") || s.startsWith("zh-hant")) return "zh";
+  if (s.startsWith("ko")) return "ko";
+  return "en";
+}
+function applyLang() {
+  document.querySelectorAll(".btn").forEach(b => {
+    b.querySelector("small").textContent = t(b.dataset.act);
+  });
+  document.title = LANG === "ja" ? "ぷくペット" : LANG === "zh" ? "噗咕寵" : "PUKUPET";
+}
+
+/* ============ 데이터 ============ */
+const SPECIES = {
+  bath:  [ {id:"bath1",trait:"whisker",name:"반들냥",color:"#bfe3f2",ear:"cat",tail:"point",body:1.0,atlas:[0,3]}, {id:"bath2",trait:"pouch",name:"거품햄",color:"#f7e3c3",ear:"round",tail:"round",body:1.08,atlas:[0,4]},
+           {id:"bath3",trait:"snout",name:"비누곰",color:"#d9ecff",ear:"round",tail:"round",body:1.12,atlas:[1,0]}, {id:"bath4",trait:"nose",name:"반짝수달",color:"#c9b8a3",ear:"none",tail:"long",body:0.94,atlas:[1,1]} ],
+  snack: [ {id:"snack1",trait:"tongue",name:"떡멍이",color:"#fff3d6",ear:"floppy",tail:"curl",body:1.05,atlas:[1,2]}, {id:"snack2",trait:"teeth",name:"푸딩토끼",color:"#ffe3ec",ear:"long",tail:"round",body:0.92,atlas:[1,3]},
+           {id:"snack3",trait:"whisker",name:"간식대장",color:"#ffd9a0",ear:"cat",tail:"curl",body:1.15,atlas:[1,4]}, {id:"snack4",trait:"snout",name:"냠냠곰",color:"#e8c39e",ear:"round",tail:"none",body:1.18,atlas:[2,0]} ],
+  walk:  [ {id:"walk1",trait:"beak",name:"점프펭귄",color:"#cdd8ea",ear:"none",tail:"none",body:0.9,atlas:[2,1]}, {id:"walk2",trait:"cheek",name:"트램폴린여우",color:"#ffc9a3",ear:"cat",tail:"bushy",body:0.98,atlas:[2,2]},
+           {id:"walk3",trait:"bigears",name:"줄넘기원숭이",color:"#e6cdb2",ear:"round",tail:"long",body:0.95,atlas:[2,3]}, {id:"walk4",trait:"tongue",name:"마라톤강아지",color:"#f2e2c4",ear:"floppy",tail:"point",body:1.02,atlas:[2,4]} ],
+};
+const AXIS_LABEL = new Proxy({}, { get: (_, k) => t("axis_" + k) });
+const AXIS_COLOR = { snack:"#f2994a", bath:"#56ccf2", walk:"#6fcf97" };
+const NAMES = NAMES_BY_LANG.ko; // 실제 선택은 hatch에서 LANG 풀 사용
+const FURNITURE = [
+  {id:"rug", name:"둥근 러그", price:60, icon:"🟠"},
+  {id:"cushion", name:"방석", price:80, icon:"🟪"},
+  {id:"lamp", name:"별빛 램프", price:120, icon:"⭐"},
+  {id:"plant", name:"화분", price:140, icon:"🪴"},
+  {id:"sofa", name:"구름 소파", price:200, icon:"🛋️"},
+  {id:"bookshelf", name:"책장", price:220, icon:"📚"},
+  {id:"aquarium", name:"어항", price:250, icon:"🐠"},
+  {id:"tv", name:"미니 TV", price:280, icon:"📺"},
+  {id:"bed", name:"포근 침대", price:320, icon:"🛏️"},
+  {id:"piano", name:"피아노", price:350, icon:"🎹"},
+  {id:"fireplace", name:"벽난로", price:380, icon:"🔥"},
+  {id:"castle", name:"캣타워 성", price:400, icon:"🏰"},
+];
+const COSTUMES = [
+  {id:"bow", name:"리본", price:120, icon:"🎀"},
+  {id:"hat", name:"밀짚모자", price:200, icon:"👒"},
+  {id:"glasses", name:"동그란 안경", price:350, icon:"👓"},
+  {id:"crown", name:"왕관", price:600, icon:"👑"},
+];
+const INGREDIENTS = [
+  {name:"딸기 케이크", icon:"🍓", colors:["#ffb3c1","#ffd9a0","#b5e7a0","#a0d8ef"]},
+  {name:"주먹밥", icon:"🍙", colors:["#fff8ea","#e8f3dc","#fff8ea","#e8f3dc"]},
+  {name:"푸딩", icon:"🍮", colors:["#ffe6a0","#ffd166","#ffe6a0","#ffd166"]},
+  {name:"식빵", icon:"🍞", colors:["#f2d5a0","#e8c39e","#f2d5a0","#e8c39e"]},
+  {name:"수박", icon:"🍉", colors:["#ff8fa3","#ffb3c1","#ff8fa3","#ffb3c1"]},
+  {name:"치즈", icon:"🧀", colors:["#ffd94d","#ffcf3f","#ffd94d","#ffcf3f"]},
+];
+
+let paused = false;
+/* ============ 사운드 (Web Audio 합성) ============ */
+let audioCtx = null, audioOn = true;
+function ac() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
+function tone(freq, dur, type, vol, slideTo) {
+  if (!audioOn || paused) return;
+  try {
+    const ctx = ac(), o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + dur);
+    g.gain.setValueAtTime(vol || 0.12, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+let noiseBuf = null;
+function noise(dur, filterType, freq, vol, slideTo) {
+  if (!audioOn || paused) return;
+  try {
+    const a = ac();
+    if (!noiseBuf) {
+      noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const src = a.createBufferSource(); src.buffer = noiseBuf;
+    src.playbackRate.value = 0.8 + Math.random() * 0.4;
+    const f = a.createBiquadFilter(); f.type = filterType; f.frequency.value = freq;
+    if (slideTo) f.frequency.exponentialRampToValueAtTime(slideTo, a.currentTime + dur);
+    const g = a.createGain();
+    g.gain.setValueAtTime(vol, a.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + dur);
+    src.connect(f); f.connect(g); g.connect(a.destination);
+    src.start(); src.stop(a.currentTime + dur);
+  } catch (e) { audioOn = false; }
+}
+const SFX = {
+  tap: () => tone(600, .07, "triangle", .08),
+  crack: () => { noise(.08, "highpass", 1200, .1); tone(180, .1, "square", .05, 90); },
+  hatch: () => { [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.18,"triangle",.12),i*90)); },
+  cut: () => { noise(.12, "highpass", 1800, .12, 600); tone(900, .09, "sawtooth", .04, 300); },
+  munch: () => { noise(.09, "lowpass", 900, .16); setTimeout(() => noise(.09, "lowpass", 800, .14), 130); tone(220,.08,"square",.05,140); },
+  bubble: () => { tone(700 + Math.random()*500, .06, "sine", .05, 1200); noise(.04, "bandpass", 2400, .04); },
+  splash: () => { noise(.45, "lowpass", 1400, .14, 500); tone(400, .3, "sine", .07, 900); },
+  jump: () => tone(350, .16, "sine", .1, 750),
+  coin: () => { tone(988,.09,"square",.06); setTimeout(()=>tone(1319,.16,"square",.06),80); },
+  evolve: () => { [392,523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,"triangle",.13),i*120)); },
+  heart: () => tone(880, .12, "sine", .07, 1180),
+  step: () => noise(.05, "lowpass", 700, .06),
+  rub: () => noise(.07, "bandpass", 1600, .05),
+};
+
+/* ============ 상태 ============ */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 360, H = 700;
+let mode = "room";           // room | snack | bath | walk | deco
+let eggTaps = 0;
+let hearts = [], sparkles = [];
+let petBounce = 0, blinkT = 0, rubCooldown = 0, happyUntil = 0;
+let toastTimer = null;
+
+function hideToast() { clearTimeout(toastTimer); document.getElementById("toast").classList.remove("show"); }
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* ============ 코인·돌봄 규칙 ============ */
+function todayStr() { const d = new Date(); return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate(); }
+function awardCoins(game, performance, mastery) {
+  // 기본10 + 수행도 최대10 + 숙련5 → 3연속 감액 50% → 첫3판 보너스 +10
+  let base = 10 + Math.round(performance * 10) + (mastery ? 5 : 0);
+  if (save.lastGame === game) save.streak += 1; else { save.lastGame = game; save.streak = 1; }
+  if (save.streak >= 3) base = Math.round(base * 0.5);
+  if (save.daily.date !== todayStr()) save.daily = { date: todayStr(), plays: 0 };
+  save.daily.plays += 1;
+  if (save.daily.plays <= 3) base += 10;
+  save.coins += base;
+  save.masteryTotal += Math.round(performance * 10) + (mastery ? 5 : 0);
+  return base;
+}
+function dominantAxis() {
+  const p = save.points;
+  const max = Math.max(p.snack, p.bath, p.walk);
+  const tied = ["snack","bath","walk"].filter(a => p[a] === max);
+  if (tied.length === 1) return tied[0];
+  if (save.lastGame && tied.includes(save.lastGame)) return save.lastGame;
+  return tied[Math.floor(Math.random() * tied.length)];
+}
+function completeCare(game, performance, mastery, gaugeKey, gaugeAmt) {
+  const coins = awardCoins(game, performance, mastery);
+  happyUntil = Date.now() + 2600;
+  save.gauges[gaugeKey] = Math.min(5, save.gauges[gaugeKey] + gaugeAmt);
+  save.totalCare += 1;
+  save.playsByGame[game] = (save.playsByGame[game] || 0) + 1;
+  SFX.coin();
+  if (save.stage === "sleeping") {
+    toast(t("sleepCare", { coins }));
+    persist(); updateHUD(); return;
+  }
+  save.points[game] += 2;
+  save.careCount += 1;
+  toast(AXIS_LABEL[game] + " +2 · 🪙+" + coins);
+  if (save.stage === "baby" && save.careCount >= 3) {
+    save.juvenileAxis = dominantAxis();
+    save.stage = "sleeping";
+    save.juvenileTs = Date.now();
+    save.careCount = 0;
+    SFX.evolve();
+    setTimeout(() => toast(t("evolve", { type: t("type_" + save.juvenileAxis) })), 600);
+    burst();
+  } else if (save.stage === "adult-ready" && save.careCount >= 3) {
+    graduate();
+  }
+  persist(); updateHUD();
+}
+function graduate() {
+  const axis = dominantAxis();
+  const pool = SPECIES[axis].filter(sp => !save.dex.includes(sp.id));
+  const species = pool.length ? pool[Math.floor(Math.random() * pool.length)]
+                              : SPECIES[axis][Math.floor(Math.random() * 4)];
+  const isNew = !save.dex.includes(species.id);
+  if (isNew) save.dex.push(species.id);
+  else save.coins += 100;
+  const scoreValue = save.dex.length * 100000 + Math.min(save.masteryTotal, 99999);
+  Promise.resolve(SDK.sendScore(scoreValue)).catch(() =>
+    Promise.resolve(SDK.sendScore(scoreValue)).catch(() => SDK.logError()));
+  SFX.evolve(); burst();
+  toast(isNew ? t("dexNew", { name: speciesName(species), n: save.dex.length }) : t("dexDup", { name: speciesName(species) }));
+  save.generation += 1;
+  save.stage = "egg"; eggTaps = 0;
+  save.points = { snack:0, bath:0, walk:0 };
+  save.careCount = 0; save.juvenileAxis = null; save.petName = null;
+  if (save.dex.length >= 12) setTimeout(() => toast(t("dexComplete")), 2400);
+}
+function checkWake() {
+  if (save.stage !== "sleeping" || !save.juvenileTs) return;
+  const now = Math.max(Date.now(), save.maxSeenTs);
+  const j = new Date(save.juvenileTs), n = new Date(now);
+  const dateChanged = j.getFullYear()!==n.getFullYear() || j.getMonth()!==n.getMonth() || j.getDate()!==n.getDate();
+  if (dateChanged && now - save.juvenileTs >= 6 * 3600 * 1000) {
+    save.stage = "adult-ready";
+    toast(t("wake"));
+    persist();
+  }
+}
+function applyOfflineDecay() {
+  const hours = (Date.now() - save.lastSeenTs) / 3600000;
+  const drop = Math.min(2, Math.floor(hours / 4));
+  if (drop > 0) for (const k in save.gauges) save.gauges[k] = Math.max(1, save.gauges[k] - drop);
+}
+
+/* ============ HUD ============ */
+function updateHUD() {
+  for (const key of ["hunger","clean","mood"]) {
+    const g = document.getElementById("g-" + key);
+    const cells = g.querySelector(".cells");
+    cells.innerHTML = "";
+    for (let i = 0; i < 5; i++) {
+      const c = document.createElement("div");
+      c.className = "cell " + key + (i < save.gauges[key] ? " on" : "");
+      cells.appendChild(c);
+    }
+    g.classList.toggle("low", save.gauges[key] <= 2);
+  }
+  document.getElementById("coin").textContent = "🪙 " + save.coins;
+  const p = save.points, max = Math.max(6, p.snack + p.bath + p.walk);
+  document.getElementById("evo").innerHTML =
+    ["snack","bath","walk"].map(a =>
+      AXIS_LABEL[a] + '<span class="bar"><span class="fill" style="display:block;width:' +
+      Math.round(p[a] / max * 100) + '%;background:' + AXIS_COLOR[a] + '"></span></span>' + p[a]
+    ).join("<br>") +
+    "<br>" + t("dexHud", { n: save.dex.length, gen: save.generation }) +
+    (save.petName ? " · " + save.petName : "");
+  document.querySelectorAll(".btn").forEach(b => {
+    const map = { snack:"hunger", bath:"clean", walk:"mood" };
+    b.classList.toggle("low", map[b.dataset.act] && save.gauges[map[b.dataset.act]] <= 2);
+  });
+}
+</script>
+<script>
+/* ============ 그리기 ============ */
+const JUVENILE_ATLAS = { snack:[0,0], bath:[0,1], walk:[0,2] };
+function currentSpecies() {
+  if (save.stage === "sleeping" || save.stage === "adult-ready") {
+    const axis = save.juvenileAxis || "snack";
+    return { color: {snack:"#ffe6bd",bath:"#d6efff",walk:"#d8f3dc"}[axis], ear:"round", atlas: JUVENILE_ATLAS[axis] };
+  }
+  const axis = save.points ? dominantAxis() : "snack";
+  return { color:"#fff6e0", ear:"round", atlas: JUVENILE_ATLAS[axis] };
+}
+/* 번들 경계 (3주차 고정): 초기 번들 = index.html + pets-atlas.png (1.2MB 이하).
+   도감·2차(밤샘/히든)·시즌 에셋은 이 경계 밖 — 필요 시점에 지연 로딩으로만 추가한다.
+   아틀라스 로더: 실패·미로딩 시 drawPet Canvas 폴백 (첫 프레임 지연 0) */
+let atlasImg = null, atlasReady = false;
+(function loadAtlas() {
+  const img = new Image();
+  img.onload = () => { atlasImg = img; atlasReady = true; };
+  img.onerror = () => { atlasReady = false; };
+  img.src = "pets-atlas.png";
+})();
+function drawPetAtlas(x, y, scale, opts, sp) {
+  const bounce = Math.sin(performance.now() / 380) * 3 + petBounce;
+  const dw = 124 * scale, dh = 124 * scale;
+  ctx.save();
+  ctx.fillStyle = "#00000018";
+  ctx.beginPath(); ctx.ellipse(x, y + 54 * scale, 44 * scale, 10 * scale, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(atlasImg, sp.atlas[1] * 96, sp.atlas[0] * 96, 96, 96,
+    x - dw / 2, y + bounce - dh / 2 - 6 * scale, dw, dh);
+  // 표정 오버레이
+  const sleeping = save.stage === "sleeping" && mode === "room" && !opts.species;
+  const happy = opts.happy || Date.now() < happyUntil;
+  ctx.strokeStyle = "#4a3b28"; ctx.fillStyle = "#4a3b28"; ctx.lineCap = "round";
+  if ((performance.now() % 3400) < 130 && !sleeping) { // 눈 깜빡임
+    ctx.lineWidth = Math.max(2, 3 * scale);
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(x + sd * 17 * scale - 7 * scale, y + bounce - 4 * scale);
+      ctx.lineTo(x + sd * 17 * scale + 7 * scale, y + bounce - 4 * scale);
+      ctx.stroke();
+    }
+  }
+  if (happy && !sleeping) { // 행복 입 벌림
+    ctx.beginPath();
+    ctx.ellipse(x, y + bounce + 12 * scale, 8 * scale, 6 * scale, 0, 0, Math.PI);
+    ctx.fill();
+  }
+  if (sleeping) { // 수면 Zzz
+    ctx.font = "bold " + Math.round(20 * scale) + "px sans-serif";
+    ctx.fillStyle = "#7a9cc6";
+    const zt = performance.now() / 600;
+    ctx.fillText("Z", x + 42 * scale, y - 52 * scale + Math.sin(zt) * 4);
+    ctx.font = "bold " + Math.round(14 * scale) + "px sans-serif";
+    ctx.fillText("z", x + 58 * scale, y - 68 * scale + Math.cos(zt) * 4);
+  }
+  if (!opts.species && save.equippedCostume) { // 코스튬 오버레이
+    ctx.font = Math.round(34 * scale) + "px sans-serif"; ctx.textAlign = "center";
+    const icon = (COSTUMES.find(c => c.id === save.equippedCostume) || {}).icon;
+    if (icon) ctx.fillText(icon, x, y + bounce + (save.equippedCostume === "glasses" ? 2 : -46 * scale));
+    ctx.textAlign = "left";
+  }
+  ctx.restore();
+}
+function drawPet(x, y, scale, opts) {
+  opts = opts || {};
+  const sp = opts.species || currentSpecies();
+  if (atlasReady && sp.atlas) return drawPetAtlas(x, y, scale, opts, sp);
+  const bounce = Math.sin(performance.now() / 380) * 3 + petBounce;
+  const squash = 1 + Math.sin(performance.now() / 380) * 0.03;
+  ctx.save();
+  ctx.translate(x, y + bounce);
+  ctx.scale(scale * squash, scale / squash);
+  // 그림자
+  ctx.fillStyle = "#00000018";
+  ctx.beginPath(); ctx.ellipse(0, 52, 44, 10, 0, 0, Math.PI * 2); ctx.fill();
+  // 귀
+  ctx.fillStyle = sp.color; ctx.strokeStyle = "#8a7355"; ctx.lineWidth = 3;
+  if (sp.ear === "cat") {
+    for (const s of [-1,1]) { ctx.beginPath(); ctx.moveTo(s*26,-34); ctx.lineTo(s*40,-62); ctx.lineTo(s*8,-46); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  } else if (sp.ear === "long") {
+    for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*20,-62,10,30,s*0.25,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  } else if (sp.ear === "floppy") {
+    for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*44,-8,13,26,s*0.4,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  } else if (sp.ear === "round") {
+    for (const s of [-1,1]) { ctx.beginPath(); ctx.arc(s*34,-36,15,0,Math.PI*2); ctx.fill(); ctx.stroke(); }
+  }
+  // 꼬리 (종별 실루엣)
+  ctx.fillStyle = sp.color; ctx.strokeStyle = "#8a7355"; ctx.lineWidth = 3;
+  if (sp.tail === "long") { ctx.beginPath(); ctx.ellipse(58, 34, 26, 10, 0.5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  else if (sp.tail === "bushy") { ctx.beginPath(); ctx.ellipse(56, 18, 18, 30, 0.4, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  else if (sp.tail === "curl") { ctx.beginPath(); ctx.arc(52, 6, 12, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  else if (sp.tail === "point") { ctx.beginPath(); ctx.moveTo(44, 26); ctx.lineTo(76, 2); ctx.lineTo(52, 40); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  else if (sp.tail === "round") { ctx.beginPath(); ctx.arc(50, 30, 11, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  // 몸통
+  ctx.beginPath(); ctx.ellipse(0, 0, 52 * (sp.body || 1), 48, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // 배
+  ctx.fillStyle = "#ffffffaa";
+  ctx.beginPath(); ctx.ellipse(0, 18, 30, 24, 0, 0, Math.PI * 2); ctx.fill();
+  // 볼
+  ctx.fillStyle = "#ffb3c199";
+  for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*34, 8, 10, 6, 0, 0, Math.PI*2); ctx.fill(); }
+  // 눈
+  const sleeping = save.stage === "sleeping" && mode === "room";
+  const expression = opts.expression ||
+    (sleeping ? "sleepy" :
+     Date.now() < happyUntil ? "happy" :
+     (save.gauges.hunger <= 2 || save.gauges.mood <= 2) && mode === "room" ? "sad" : "normal");
+  if (expression === "happy") opts = Object.assign({}, opts, { happy: true });
+  ctx.strokeStyle = "#4a3b28"; ctx.fillStyle = "#4a3b28"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
+  const blink = (performance.now() % 3400) < 130;
+  for (const s of [-1,1]) {
+    if (sleeping || blink || opts.happy) {
+      ctx.beginPath(); ctx.arc(s*19, -8, 7, Math.PI * (opts.happy ? 1.05 : 0.1), Math.PI * (opts.happy ? 1.95 : 0.9)); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(s*19, -10, 5, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s*19+1.6, -12, 1.8, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#4a3b28";
+    }
+  }
+  // 입
+  ctx.beginPath();
+  if (opts.mouthOpen) { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 8, 9, 11, 0, 0, Math.PI*2); ctx.fill(); }
+  else if (expression === "sad") ctx.arc(0, 16, 7, Math.PI*1.15, Math.PI*1.85), ctx.stroke();
+  else if (expression === "sleepy") { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 9, 4, 5, 0, 0, Math.PI*2); ctx.fill(); }
+  else ctx.arc(0, 2, 8, Math.PI*0.15, Math.PI*0.85), ctx.stroke();
+  if (expression === "sad") { ctx.fillStyle = "#8fd8ff"; for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(sd*40, -22, 4, 6, sd*0.4, 0, Math.PI*2); ctx.fill(); } }
+  // 종별 개성
+  if (sp.trait === "beak") {
+    ctx.fillStyle = "#f2994a"; ctx.beginPath();
+    ctx.moveTo(-9, 2); ctx.lineTo(9, 2); ctx.lineTo(0, 15); ctx.closePath(); ctx.fill();
+  } else if (sp.trait === "teeth") {
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#c9b48a"; ctx.lineWidth = 1.5;
+    ctx.fillRect(-6, 9, 12, 10); ctx.strokeRect(-6, 9, 12, 10);
+    ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(0, 19); ctx.stroke();
+  } else if (sp.trait === "tongue") {
+    ctx.fillStyle = "#ff9fb2"; ctx.beginPath(); ctx.ellipse(0, 14, 7, 9, 0, 0, Math.PI); ctx.fill();
+  } else if (sp.trait === "pouch") {
+    ctx.fillStyle = "#ffffff66";
+    for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(sd*36, 16, 13, 11, 0, 0, Math.PI*2); ctx.fill(); }
+  } else if (sp.trait === "snout") {
+    ctx.fillStyle = "#ffffffaa"; ctx.beginPath(); ctx.ellipse(0, 8, 17, 12, 0, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#4a3b28"; ctx.beginPath(); ctx.ellipse(0, 3, 6, 4, 0, 0, Math.PI*2); ctx.fill();
+  } else if (sp.trait === "nose") {
+    ctx.fillStyle = "#6b4a35"; ctx.beginPath(); ctx.ellipse(0, 4, 8, 5, 0, 0, Math.PI*2); ctx.fill();
+  } else if (sp.trait === "whisker") {
+    ctx.strokeStyle = "#8a7355"; ctx.lineWidth = 1.8;
+    for (const sd of [-1,1]) for (const dy of [-3, 3]) {
+      ctx.beginPath(); ctx.moveTo(sd*30, 8+dy); ctx.lineTo(sd*52, 5+dy*2); ctx.stroke();
+    }
+  } else if (sp.trait === "cheek") {
+    ctx.fillStyle = "#ffffffcc";
+    for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(sd*38, 14, 14, 16, sd*0.4, 0, Math.PI*2); ctx.fill(); }
+  } else if (sp.trait === "bigears") {
+    ctx.fillStyle = sp.color; ctx.strokeStyle = "#8a7355"; ctx.lineWidth = 3;
+    for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*50, -6, 14, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffc9d6"; ctx.beginPath(); ctx.arc(sd*50, -6, 7, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = sp.color; }
+  }
+  // 코스튬 (현재 펫만)
+  if (!opts.species && save.equippedCostume) {
+    ctx.font = "34px sans-serif"; ctx.textAlign = "center";
+    const icon = (COSTUMES.find(c => c.id === save.equippedCostume) || {}).icon;
+    if (icon) ctx.fillText(icon, 0, save.equippedCostume === "glasses" ? 2 : -44);
+    ctx.textAlign = "left";
+  }
+  // 발
+  ctx.fillStyle = sp.color;
+  for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*26, 46, 15, 9, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
+  ctx.restore();
+  if (sleeping) {
+    ctx.fillStyle = "#7a86b8"; ctx.font = "bold 22px sans-serif";
+    const zt = performance.now() / 600;
+    ctx.fillText("Z", x + 48, y - 58 + Math.sin(zt) * 4);
+    ctx.font = "bold 15px sans-serif";
+    ctx.fillText("z", x + 66, y - 76 + Math.sin(zt + 1) * 4);
+  }
+}
+function drawEgg(x, y) {
+  const wob = Math.sin(performance.now() / 300) * (eggTaps ? 0.06 : 0.02);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(wob);
+  ctx.fillStyle = "#00000018"; ctx.beginPath(); ctx.ellipse(0, 56, 40, 9, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#fff8ea"; ctx.strokeStyle = "#c9b48a"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(0, 0, 46, 58, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#ffd9a0";
+  [[-18,-20],[14,-32],[20,10],[-22,22],[2,34]].forEach(([cx,cy]) => { ctx.beginPath(); ctx.arc(cx,cy,8,0,Math.PI*2); ctx.fill(); });
+  if (eggTaps > 0) {
+    ctx.strokeStyle = "#a68d5f"; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.moveTo(-30,-14); ctx.lineTo(-14,-4); ctx.lineTo(-24,8); ctx.lineTo(-6,16);
+    if (eggTaps > 1) { ctx.moveTo(28,-20); ctx.lineTo(14,-8); ctx.lineTo(26,4); }
+    ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle = "#8a7355"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(t("eggHint", { n: eggTaps }), x, y + 96);
+  ctx.textAlign = "left";
+}
+function drawRoom() {
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#fdf3d8"); grad.addColorStop(0.62, "#fbe8c4"); grad.addColorStop(0.63, "#e8cfa0"); grad.addColorStop(1, "#dfc08e");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // 창문
+  ctx.fillStyle = save.stage === "sleeping" ? "#2e3a5f" : "#bfe7f7";
+  ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 6;
+  roundRect(226, 96, 104, 124, 12); ctx.fill(); ctx.stroke();
+  ctx.lineWidth = 3; ctx.beginPath();
+  ctx.moveTo(278, 96); ctx.lineTo(278, 220); ctx.moveTo(226, 158); ctx.lineTo(330, 158); ctx.stroke();
+  if (save.stage === "sleeping") { ctx.fillStyle = "#ffeeb0"; ctx.beginPath(); ctx.arc(300, 126, 13, 0, Math.PI*2); ctx.fill(); }
+  else { ctx.fillStyle = "#ffd94d"; ctx.beginPath(); ctx.arc(300, 126, 15, 0, Math.PI*2); ctx.fill(); }
+  // 가구
+  if (save.placedFurniture === "rug") { ctx.fillStyle = "#f4a261"; ctx.beginPath(); ctx.ellipse(180, 512, 118, 30, 0, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#e76f51"; ctx.beginPath(); ctx.ellipse(180, 512, 84, 20, 0, 0, Math.PI*2); ctx.fill(); }
+  if (save.placedFurniture === "lamp") { ctx.font = "44px sans-serif"; ctx.fillText("⭐", 28, 470); }
+  if (save.placedFurniture === "sofa") { ctx.font = "64px sans-serif"; ctx.fillText("🛋️", 252, 512); }
+  if (save.placedFurniture === "plant") { ctx.font = "52px sans-serif"; ctx.fillText("🪴", 22, 516); }
+  const placedItem = FURNITURE.find(f => f.id === save.placedFurniture);
+  if (placedItem && !["rug","lamp","sofa","plant"].includes(placedItem.id)) {
+    ctx.font = "56px sans-serif"; ctx.fillText(placedItem.icon, 258, 516);
+  }
+  // 도감 성체 (대표 최대 6)
+  save.dex.slice(0, 6).forEach((id, i) => {
+    const sp = Object.values(SPECIES).flat().find(s => s.id === id);
+    const px = 44 + (i % 3) * 52, py = 526 + Math.floor(i / 3) * 58;
+    drawPet(px, py, 0.42, { species: sp });
+  });
+  if (save.stage === "egg") drawEgg(180, 400);
+  else drawPet(180, 408, 1.25);
+  if (save.petName && save.stage !== "egg") {
+    ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = "#d9c48f"; ctx.lineWidth = 2;
+    const w = ctx.measureText(save.petName).width + 30;
+    roundRect(180 - w/2, 486, w, 26, 13); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#7a6a45"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(save.petName, 180, 504); ctx.textAlign = "left";
+  }
+}
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.arcTo(x+w, y, x+w, y+h, r); ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r); ctx.arcTo(x, y, x+w, y, r); ctx.closePath();
+}
+function burst() {
+  for (let i = 0; i < 40; i++) sparkles.push({
+    x: 180, y: 380, vx: (Math.random()-.5)*7, vy: -Math.random()*6-2, life: 1,
+    color: ["#ffd94d","#ff9fb2","#8fd8ff","#a7e8a0"][i % 4],
+  });
+}
+function drawParticles() {
+  sparkles = sparkles.filter(p => p.life > 0);
+  for (const p of sparkles) {
+    p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.life -= 0.016;
+    ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+    ctx.fillRect(p.x, p.y, 6, 6);
+  }
+  ctx.globalAlpha = 1;
+  hearts = hearts.filter(h => h.life > 0);
+  ctx.font = "20px sans-serif";
+  for (const h of hearts) { h.y -= 1.1; h.life -= 0.014; ctx.globalAlpha = Math.max(0, h.life); ctx.fillText("💗", h.x, h.y); }
+  ctx.globalAlpha = 1;
+}
+</script>
+<script>
+/* ============ 미니게임: 간식 ============ */
+const snack = { phase:"cut", lines:[128,180,232], cut:[false,false,false], accuracy:[], knifeX:180, started:0, feedT:0, ingredient:0 };
+function startSnack() {
+  if (save.stage === "egg") return toast(t("eggFirst"));
+  hideToast();
+  mode = "snack";
+  snack.phase = "cut"; snack.cut = [false,false,false]; snack.accuracy = []; snack.started = performance.now();
+  snack.ingredient = (save.playsByGame.snack || 0) % INGREDIENTS.length;
+}
+function snackCutAt(x) {
+  let best = -1, bestD = 999;
+  snack.lines.forEach((lx, i) => { if (!snack.cut[i] && Math.abs(x - lx) < bestD) { bestD = Math.abs(x - lx); best = i; } });
+  if (best >= 0 && bestD <= 26) {
+    snack.cut[best] = true;
+    snack.accuracy.push(1 - bestD / 26);
+    SFX.cut(); petBounce = -8; setTimeout(() => petBounce = 0, 160);
+    if (snack.cut.every(Boolean)) { snack.phase = "feed"; toast(t("snackDrag")); }
+  }
+}
+function snackFeed() {
+  if (snack.phase !== "feed") return;
+  const perf = snack.accuracy.reduce((a,b)=>a+b,0) / 3;
+  const mastery = perf >= 0.85;
+  SFX.munch(); mode = "room";
+  completeCare("snack", perf, mastery, "hunger", 2);
+}
+function drawSnack() {
+  ctx.fillStyle = "#fdf3d8"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#8a7355"; ctx.font = "bold 19px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(snack.phase === "cut" ? t("snackCut", { ingredient: INGREDIENT_NAMES[LANG][snack.ingredient] }) : t("snackFeed"), 180, 150);
+  ctx.textAlign = "left";
+  // 도마
+  ctx.fillStyle = "#e8cfa0"; roundRect(52, 300, 256, 150, 18); ctx.fill();
+  ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 3; ctx.stroke();
+  // 케이크 조각
+  const bounds = [76, 128, 180, 232, 284];
+  const ing = INGREDIENTS[snack.ingredient];
+  const colors = ing.colors;
+  for (let i = 0; i < 4; i++) {
+    const gap = (i > 0 && snack.cut[i-1] ? 5 : 0) + (i < 3 && snack.cut[i] ? -0 : 0);
+    ctx.fillStyle = colors[i];
+    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 322, bounds[i+1]-bounds[i]-6, 104, 10); ctx.fill();
+    ctx.fillStyle = "#fff8";
+    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 322, bounds[i+1]-bounds[i]-6, 26, 10); ctx.fill();
+    ctx.font = "22px sans-serif"; ctx.fillText(ing.icon, bounds[i] + 12, 352);
+  }
+  // 가이드 선
+  snack.lines.forEach((lx, i) => {
+    if (snack.cut[i]) return;
+    ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 3; ctx.setLineDash([8,7]);
+    ctx.beginPath(); ctx.moveTo(lx, 308); ctx.lineTo(lx, 442); ctx.stroke(); ctx.setLineDash([]);
+  });
+  // 키보드 칼
+  ctx.font = "30px sans-serif"; ctx.fillText("🔪", snack.knifeX - 14, 300);
+  drawPet(180, 560, 0.95, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
+}
+
+/* ============ 미니게임: 목욕 ============ */
+const bath = { bubbles: [], started: 0, rinsed: false, cursor:{x:180,y:380}, pattern:0 };
+function startBath() {
+  if (save.stage === "egg") return toast(t("eggFirst"));
+  hideToast();
+  mode = "bath"; bath.started = performance.now(); bath.rinsed = false;
+  bath.pattern = (save.playsByGame.bath || 0) % 3;
+  bath.bubbles = [];
+  const count = [90, 60, 130][bath.pattern];
+  const sizeMul = [1, 1.5, 0.7][bath.pattern];
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
+    bath.bubbles.push({ x: 180 + Math.cos(a) * r * 78, y: 392 + Math.sin(a) * r * 70, r: (9 + Math.random() * 13) * sizeMul, alive: true });
+  }
+}
+function bathCoverage() { return 1 - bath.bubbles.filter(b => b.alive).length / bath.bubbles.length; }
+function bathRub(x, y) {
+  let hit = false;
+  for (const b of bath.bubbles) if (b.alive && Math.hypot(b.x-x, b.y-y) < b.r + 16) { b.alive = false; hit = true; }
+  if (hit) { SFX.rub(); if (Math.random() < 0.4) SFX.bubble(); }
+}
+function bathRinse() {
+  const cov = bathCoverage();
+  if (cov < 0.7) return toast(t("bathNeed", { pct: Math.round(cov*100) }));
+  const secs = (performance.now() - bath.started) / 1000;
+  SFX.splash(); mode = "room";
+  completeCare("bath", cov, secs <= 10, "clean", 3);
+}
+function drawBath() {
+  ctx.fillStyle = "#dff3fb"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#4a7a96"; ctx.font = "bold 19px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(t("bathTitle", { pct: Math.round(bathCoverage()*100) }), 180, 150);
+  ctx.font = "14px sans-serif"; ctx.fillText(t("bathHint"), 180, 176);
+  ctx.textAlign = "left";
+  drawPet(180, 392, 1.3, { happy: bathCoverage() > 0.5 });
+  for (const b of bath.bubbles) if (b.alive) {
+    ctx.fillStyle = ["#ffffffd9","#ffe3f2d9","#e3f2ffd9"][bath.pattern]; ctx.strokeStyle = ["#a8d8f0","#f0a8d8","#a8c8f0"][bath.pattern]; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(b.x - b.r*0.3, b.y - b.r*0.3, b.r*0.28, 0, Math.PI*2); ctx.fill();
+  }
+  // 욕조
+  ctx.fillStyle = "#fff"; ctx.strokeStyle = "#a8c8dc"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.ellipse(180, 486, 128, 52, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
+  roundRect(48, 452, 264, 26, 13); ctx.fill(); ctx.stroke();
+  ctx.font = "26px sans-serif"; ctx.fillText("🦆", 286, 462);
+  // 키보드 커서
+  ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(bath.cursor.x, bath.cursor.y, 18, 0, Math.PI*2); ctx.stroke();
+}
+
+/* ============ 미니게임: 산책 ============ */
+const walk = { t:0, dur:20, y:0, vy:0, obstacles:[], hits:0, speed:3.2, scroll:0, done:false, bg:0 };
+function startWalk() {
+  if (save.stage === "egg") return toast(t("eggFirst"));
+  hideToast();
+  mode = "walk"; walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0; walk.hits = 0; walk.done = false; walk.scroll = 0;
+  walk.obstacles = [];
+  for (let i = 0; i < 7; i++) walk.obstacles.push({ x: 420 + i * 190 + Math.random()*70, hit:false });
+}
+function walkJump() {
+  if (walk.y === 0) { walk.vy = -13.5; SFX.jump(); }
+}
+function updateWalk(dt) {
+  const sp = (walk.slowUntil && performance.now() < walk.slowUntil) ? 1.6 : walk.speed;
+  walk.t += dt; walk.scroll += sp;
+  if (walk.y === 0 && walk.scroll - (walk.lastStep || 0) >= 40) {
+    walk.lastStep = walk.scroll; SFX.step();
+  }
+  walk.vy += 0.65; walk.y = Math.min(0, walk.y + walk.vy);
+  if (walk.y === 0) walk.vy = 0;
+  for (const o of walk.obstacles) {
+    o.x -= sp;
+    if (!o.hit && o.x > 66 && o.x < 116 && walk.y > -52) { o.hit = true; walk.hits += 1; walk.slowUntil = performance.now() + 500; tone(160,.15,"square",.08,90); }
+  }
+  if (walk.t >= walk.dur && !walk.done) {
+    walk.done = true; mode = "room";
+    const perf = Math.max(0.3, 1 - walk.hits * 0.18);
+    completeCare("walk", perf, walk.hits === 0, "mood", 2);
+  }
+}
+function drawWalk() {
+  const sky = ["#cdeffd", "#ffd9b3", "#2e3a5f"][walk.bg];
+  const ground = ["#a7e8a0", "#c9d18a", "#4a6a58"][walk.bg];
+  ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = walk.bg === 2 ? "#ffeeb0" : "#ffd94d";
+  ctx.beginPath(); ctx.arc(308, 120, walk.bg === 1 ? 34 : 26, 0, Math.PI*2); ctx.fill();
+  if (walk.bg === 2) { ctx.fillStyle = "#fff"; for (let i = 0; i < 24; i++) ctx.fillRect((i * 67) % 360, 90 + (i * 41) % 200, 3, 3); }
+  ctx.fillStyle = "#ffffffcc";
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 130 - walk.scroll * 0.3) % 480 + 480) % 480 - 60;
+    ctx.beginPath(); ctx.ellipse(cx, 150 + (i%2)*46, 36, 15, 0, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.fillStyle = ground; ctx.fillRect(0, 470, W, 230);
+  ctx.fillStyle = "#8fd884"; ctx.fillRect(0, 470, W, 14);
+  ctx.fillStyle = "#7a5c3e";
+  for (const o of walk.obstacles) {
+    ctx.fillRect(o.x, 428, 16, 44);
+    ctx.fillStyle = "#5da85d"; ctx.beginPath(); ctx.arc(o.x+8, 416, 24, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = "#7a5c3e";
+  }
+  drawPet(92, 428 + walk.y, 0.85, { happy: walk.y < -20 });
+  ctx.fillStyle = "#4a7a96"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(t("walkTitle", { sec: Math.max(0, Math.ceil(walk.dur - walk.t)) }), 180, 150);
+  ctx.textAlign = "left";
+}
+
+/* ============ 꾸미기 ============ */
+function drawDeco() {
+  drawRoom();
+  ctx.fillStyle = "#00000055"; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "#fffdf4"; roundRect(24, 130, 312, 430, 20); ctx.fill();
+  ctx.fillStyle = "#1B365D"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(t("decoTitle", { coins: save.coins }), 180, 168); ctx.textAlign = "left";
+  // 가구 12종 4x3 그리드
+  FURNITURE.forEach((f, i) => {
+    const x = 40 + (i % 4) * 74, y = 186 + Math.floor(i / 4) * 84;
+    const owned = save.furniture.includes(f.id);
+    const placed = save.placedFurniture === f.id;
+    ctx.fillStyle = placed ? "#fff3cf" : "#f7efdb"; roundRect(x, y, 66, 76, 12); ctx.fill();
+    if (placed) { ctx.strokeStyle = "#e8a13a"; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.font = "30px sans-serif"; ctx.textAlign = "center"; ctx.fillText(f.icon, x + 33, y + 40);
+    ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#4a3b28";
+    ctx.fillText(itemName(f.id), x + 33, y + 58);
+    ctx.fillStyle = owned ? "#5da85d" : "#b8860b";
+    ctx.fillText(placed ? t("placed") : owned ? t("place") : "🪙" + f.price, x + 33, y + 72);
+    ctx.textAlign = "left";
+  });
+  // 코스튬 4종
+  ctx.fillStyle = "#1B365D"; ctx.font = "bold 15px sans-serif";
+  ctx.fillText(t("costume"), 40, 456);
+  COSTUMES.forEach((c, i) => {
+    const x = 40 + i * 74, y = 466;
+    const owned = save.costumes.includes(c.id);
+    const equipped = save.equippedCostume === c.id;
+    ctx.fillStyle = equipped ? "#ffe3f2" : "#f7efdb"; roundRect(x, y, 66, 76, 12); ctx.fill();
+    if (equipped) { ctx.strokeStyle = "#e87ab0"; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.font = "30px sans-serif"; ctx.textAlign = "center"; ctx.fillText(c.icon, x + 33, y + 40);
+    ctx.font = "bold 11px sans-serif"; ctx.fillStyle = "#4a3b28";
+    ctx.fillText(itemName(c.id), x + 33, y + 58);
+    ctx.fillStyle = owned ? "#5da85d" : "#b8860b";
+    ctx.fillText(equipped ? t("equipped") : owned ? t("equip") : "🪙" + c.price, x + 33, y + 72);
+    ctx.textAlign = "left";
+  });
+}
+function decoTap(x, y) {
+  let handled = false;
+  FURNITURE.forEach((f, i) => {
+    const fx = 40 + (i % 4) * 74, fy = 186 + Math.floor(i / 4) * 84;
+    if (x >= fx && x <= fx + 66 && y >= fy && y <= fy + 76) {
+      handled = true;
+      if (!save.furniture.includes(f.id)) {
+        if (save.coins < f.price) return toast(t("needCoins", { price: f.price }));
+        save.coins -= f.price; save.furniture.push(f.id); SFX.coin();
+        toast(t("bought", { item: itemName(f.id) }));
+      }
+      save.placedFurniture = save.placedFurniture === f.id ? null : f.id;
+      persist(); updateHUD();
+    }
+  });
+  COSTUMES.forEach((c, i) => {
+    const cx = 40 + i * 74, cy = 466;
+    if (x >= cx && x <= cx + 66 && y >= cy && y <= cy + 76) {
+      handled = true;
+      if (!save.costumes.includes(c.id)) {
+        if (save.coins < c.price) return toast(t("needCoins", { price: c.price }));
+        save.coins -= c.price; save.costumes.push(c.id); SFX.coin();
+        toast(t("bought", { item: itemName(c.id) }));
+      }
+      save.equippedCostume = save.equippedCostume === c.id ? null : c.id;
+      persist(); updateHUD();
+    }
+  });
+  if (!handled) mode = "room";
+}
+
+/* ============ 입력 ============ */
+let pointer = { down:false, x:0, y:0, startX:0, startY:0 };
+function toGame(e) {
+  const r = canvas.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX);
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY);
+  return { x: (cx - r.left) / r.width * W, y: (cy - r.top) / r.height * H };
+}
+canvas.addEventListener("pointerdown", (e) => {
+  if (paused) return;
+  ac(); // 오디오 언록
+  const p = toGame(e);
+  pointer = { down:true, x:p.x, y:p.y, startX:p.x, startY:p.y };
+  if (mode === "walk") walkJump();
+  else if (mode === "bath") bathRub(p.x, p.y);
+  else if (mode === "deco") decoTap(p.x, p.y);
+  else if (mode === "snack" && snack.phase === "feed") { /* 드래그 시작 */ }
+  else if (mode === "room") roomTap(p.x, p.y);
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (paused) return;
+  if (!pointer.down) return;
+  const p = toGame(e);
+  if (mode === "snack" && snack.phase === "cut") {
+    // 가이드 선을 가로지르는 스와이프 감지
+    for (const lx of snack.lines) {
+      if ((pointer.x - lx) * (p.x - lx) <= 0 && p.y > 290 && p.y < 470) snackCutAt(lx);
+    }
+    if (p.y > 290 && p.y < 470 && Math.abs(p.x - pointer.x) > 30) snackCutAt(p.x);
+  }
+  else if (mode === "bath") bathRub(p.x, p.y);
+  else if (mode === "room") roomRub(p.x, p.y);
+  pointer.x = p.x; pointer.y = p.y;
+});
+canvas.addEventListener("pointerup", (e) => {
+  if (paused) return;
+  const p = toGame(e);
+  if (mode === "snack" && snack.phase === "feed") {
+    if (Math.hypot(p.x - 180, p.y - 560) < 110 || p.y > pointer.startY + 40) snackFeed();
+  }
+  if (mode === "bath" && p.y - pointer.startY > 90) bathRinse();
+  pointer.down = false;
+});
+function roomTap(x, y) {
+  if (save.stage === "egg") {
+    if (Math.hypot(x - 180, y - 400) < 90) {
+      eggTaps += 1; SFX.crack(); petBounce = -10; setTimeout(() => petBounce = 0, 180);
+      if (eggTaps >= 3) {
+        save.stage = "baby";
+        const pool = NAMES_BY_LANG[LANG] || NAMES_BY_LANG.en;
+    save.petName = pool[Math.floor(Math.random() * pool.length)];
+        save.gauges.hunger = 2;
+        SFX.hatch(); burst();
+        toast(t("hatch", { name: save.petName }));
+        persist(); updateHUD();
+      }
+    }
+    return;
+  }
+  if (Math.hypot(x - 180, y - 408) < 95) {
+    hearts.push({ x: 150 + Math.random()*60, y: 330, life: 1 });
+    SFX.heart(); petBounce = -7; setTimeout(() => petBounce = 0, 160);
+  }
+}
+function roomRub(x, y) {
+  if (save.stage === "egg") return;
+  if (Math.hypot(x - 180, y - 408) < 100 && performance.now() > rubCooldown) {
+    rubCooldown = performance.now() + 900;
+    hearts.push({ x: x - 10, y: y - 30, life: 1 });
+    SFX.heart();
+    if (save.gauges.mood < 5) { save.gauges.mood += 1; persist(); updateHUD(); }
+  }
+}
+document.querySelectorAll(".btn").forEach(b => {
+  b.addEventListener("click", () => {
+    if (paused) return;
+    ac(); SFX.tap();
+    const act = b.dataset.act;
+    if (mode !== "room" && mode !== "deco") return;
+    if (act === "snack") startSnack();
+    else if (act === "bath") startBath();
+    else if (act === "walk") startWalk();
+    else if (act === "deco") mode = mode === "deco" ? "room" : "deco";
+  });
+});
+
+/* 키보드 대체 조작 */
+let menuSel = 0;
+const menuActs = ["snack","bath","walk","deco"];
+document.addEventListener("keydown", (e) => {
+  if (paused) return;
+  ac();
+  if (e.key === "Escape") { if (mode !== "room") mode = "room"; return; }
+  if (mode === "room") {
+    if (e.key === "ArrowRight") menuSel = (menuSel + 1) % 4;
+    else if (e.key === "ArrowLeft") menuSel = (menuSel + 3) % 4;
+    else if (e.key === "Enter" || e.key === " ") {
+      const act = menuActs[menuSel];
+      if (save.stage === "egg" && act !== "deco") roomTap(180, 400);
+      else document.querySelector('[data-act="' + act + '"]').click();
+    }
+    document.querySelectorAll(".btn").forEach((b, i) => b.classList.toggle("sel", i === menuSel));
+  }
+  else if (mode === "snack") {
+    if (e.key === "ArrowLeft") snack.knifeX = Math.max(76, snack.knifeX - 13);
+    else if (e.key === "ArrowRight") snack.knifeX = Math.min(284, snack.knifeX + 13);
+    else if (e.key === " " || e.key === "Enter") {
+      if (snack.phase === "cut") snackCutAt(snack.knifeX); else snackFeed();
+    }
+  }
+  else if (mode === "bath") {
+    const step = 22;
+    if (e.key === "ArrowLeft") bath.cursor.x -= step;
+    else if (e.key === "ArrowRight") bath.cursor.x += step;
+    else if (e.key === "ArrowUp") bath.cursor.y -= step;
+    else if (e.key === "ArrowDown") { bath.cursor.y += step; if (bathCoverage() >= 0.7 && bath.cursor.y > 520) bathRinse(); }
+    bathRub(bath.cursor.x, bath.cursor.y);
+  }
+  else if (mode === "walk" && (e.key === " " || e.key === "ArrowUp")) walkJump();
+});
+
+/* ============ 메인 루프·초기화 ============ */
+let lastT = performance.now();
+function drawLoading() {
+  ctx.fillStyle = "#fdf6e3"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = "#d9c48f"; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(180, 330, 52, 66, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#f2c94c";
+  for (const [dx, dy] of [[-18,-14],[14,6],[-6,30]]) { ctx.beginPath(); ctx.arc(180+dx, 330+dy, 9, 0, Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = "#8a7355"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("puku…", 180, 452); // 언어 판정 전이라 로딩 문구는 한 가지로 통일 ctx.textAlign = "left";
+}
+function loop(now) {
+  if (paused) return; // onResume에서 재개
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  {
+    if (mode === "room" || mode === "deco") { if (mode === "deco") drawDeco(); else drawRoom(); }
+    else if (mode === "snack") drawSnack();
+    else if (mode === "bath") drawBath();
+    else if (mode === "walk") { updateWalk(dt); drawWalk(); }
+    drawParticles();
+  }
+  requestAnimationFrame(loop);
+}
+(async function init() {
+  // 로딩 1프레임 → firstFrameReady
+  drawLoading();
+  SDK.firstFrameReady();
+  const raw = await SDK.loadData().catch(() => null);
+  save = migrate(raw);
+  if (!save.playsByGame) save.playsByGame = { snack: 0, bath: 0, walk: 0 };
+  applyOfflineDecay();
+  checkWake();
+  const tag = await SDK.getLanguage().catch(() => "en");
+  LANG = pickLang(tag);
+  
+  applyLang();
+  audioOn = SDK.isAudioEnabled();
+  SDK.onAudioEnabledChange(v => {
+    audioOn = v;
+    if (audioCtx && !paused) (v ? audioCtx.resume() : audioCtx.suspend()).catch(() => {});
+  });
+  SDK.onPause(() => {
+    paused = true;
+    if (audioCtx) audioCtx.suspend().catch(() => {});
+    flushSave();
+  });
+  SDK.onResume(() => {
+    paused = false;
+    if (audioCtx) (audioOn ? audioCtx.resume() : audioCtx.suspend()).catch(() => {});
+    lastT = performance.now();
+    requestAnimationFrame(loop);
+  });
+  
+  updateHUD();
+  drawRoom(); // 첫 방 프레임을 그린 뒤 gameReady
+  SDK.gameReady();
+  window.__pukuReady = true;
+  requestAnimationFrame(loop);
+  if (save.stage === "egg") toast(t("eggStart"));
+  else if (save.stage === "sleeping") toast(t("sleeping"));
+  else toast(t("ready"));
+})();
+</script>
+
+
+
+</body>
+</html>
