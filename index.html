@@ -290,6 +290,14 @@ function t(key, vars) {
   if (vars) for (const k in vars) str = str.replace("{" + k + "}", vars[k]);
   return str;
 }
+const ITEM_DESC = {
+  ko: { rug:"방이 포근해져요 · 돌봄 +1코인", cushion:"푹신한 쉼터 · 돌봄 +1코인", lamp:"은은한 별빛 · 돌봄 +1코인", plant:"싱그러운 공기 · 돌봄 +1코인", sofa:"구름처럼 부드러워요 · 돌봄 +1코인", bookshelf:"책 냄새가 좋아요 · 돌봄 +1코인", aquarium:"물고기를 봐요 · 돌봄 +1코인", tv:"함께 봐요 · 돌봄 +1코인", bed:"꿀잠 보장 · 돌봄 +1코인", piano:"잔잔한 선율 · 돌봄 +1코인", fireplace:"따뜻해요 · 돌봄 +1코인", castle:"최고의 놀이터 · 돌봄 +1코인", bow:"귀여움 상승 · 산책 +1코인", hat:"햇빛 차단 · 산책 +1코인", glasses:"똑똑해 보여요 · 산책 +1코인", crown:"왕족의 품격 · 산책 +1코인" },
+  ja: { rug:"お部屋がほっこり · お世話+1", cushion:"ふかふか休憩所 · お世話+1", lamp:"星あかり · お世話+1", plant:"さわやかな空気 · お世話+1", sofa:"雲みたい · お世話+1", bookshelf:"本の香り · お世話+1", aquarium:"お魚を見よう · お世話+1", tv:"一緒に見よう · お世話+1", bed:"ぐっすり · お世話+1", piano:"やさしい音色 · お世話+1", fireplace:"ぽかぽか · お世話+1", castle:"最高の遊び場 · お世話+1", bow:"かわいさUP · おさんぽ+1", hat:"日よけ · おさんぽ+1", glasses:"賢そう · おさんぽ+1", crown:"王様の風格 · おさんぽ+1" },
+  zh: { rug:"房間更溫暖 · 照顧+1", cushion:"軟綿休息處 · 照顧+1", lamp:"柔和星光 · 照顧+1", plant:"清新空氣 · 照顧+1", sofa:"像雲一樣 · 照顧+1", bookshelf:"書香 · 照顧+1", aquarium:"看小魚 · 照顧+1", tv:"一起看 · 照顧+1", bed:"好眠保證 · 照顧+1", piano:"輕柔旋律 · 照顧+1", fireplace:"暖呼呼 · 照顧+1", castle:"最佳遊樂場 · 照顧+1", bow:"可愛加倍 · 散步+1", hat:"遮陽 · 散步+1", glasses:"看起來聰明 · 散步+1", crown:"王者風範 · 散步+1" },
+  en: { rug:"Cozy room · care +1 coin", cushion:"Soft rest spot · care +1", lamp:"Gentle starlight · care +1", plant:"Fresh air · care +1", sofa:"Cloud-soft · care +1", bookshelf:"Book scent · care +1", aquarium:"Watch the fish · care +1", tv:"Watch together · care +1", bed:"Sweet sleep · care +1", piano:"Soft melody · care +1", fireplace:"Warm and toasty · care +1", castle:"Best playground · care +1", bow:"Extra cute · walk +1", hat:"Sun shade · walk +1", glasses:"Looks smart · walk +1", crown:"Royal style · walk +1" },
+};
+let decoSelected = "rug";
+function itemDesc(id) { return (ITEM_DESC[LANG] || ITEM_DESC.en)[id] || ""; }
 function itemName(id) { return ITEM_NAMES[LANG][id] || ITEM_NAMES.en[id] || id; }
 function speciesName(sp) { return SPECIES_NAMES[LANG][sp.id] || sp.name; }
 function pickLang(tag) {
@@ -358,6 +366,7 @@ function ac() {
     // iOS Safari/모바일 웹뷰: 첫 제스처 후에도 suspended로 남으면 무음 (29항).
     // 음소거·일시정지로 suspend한 상태는 되돌리지 않는다.
     if (audioCtx.state === "suspended" && audioOn && !paused) audioCtx.resume().catch(() => {});
+    startBgm();
     return audioCtx;
   } catch (e) { audioDead = true; audioOn = false; return null; }
 }
@@ -392,6 +401,17 @@ function noise(dur, filterType, freq, vol, slideTo) {
     src.connect(f); f.connect(g); g.connect(a.destination);
     src.start(); src.stop(a.currentTime + dur);
   } catch (e) { audioOn = false; }
+}
+let bgmTimer = null, bgmStep = 0;
+function startBgm() {
+  if (bgmTimer) return;
+  const notes = [523, 587, 659, 784, 659, 587, 523, 440, 523, 587, 659, 880, 784, 659, 587, 523];
+  bgmTimer = setInterval(() => {
+    if (!audioOn || paused || !audioCtx) return;
+    tone(notes[bgmStep % notes.length], .5, "sine", .035);
+    if (bgmStep % 4 === 0) tone(notes[bgmStep % notes.length] / 2, .9, "triangle", .02);
+    bgmStep++;
+  }, 520);
 }
 const SFX = {
   tap: () => tone(600, .07, "triangle", .08),
@@ -437,10 +457,16 @@ function awardCoins(game, performance, mastery) {
   if (save.daily.date !== todayStr()) save.daily = { date: todayStr(), plays: 0 };
   save.daily.plays += 1;
   if (save.daily.plays <= 3) base += 10;
+  if (save.placedFurniture) base += 1;
+  if (game === "walk" && save.equippedCostume) base += 1;
   save.coins += base;
   save.masteryTotal += Math.round(performance * 10) + (mastery ? 5 : 0);
   return base;
 }
+/* 데모 테스트용 고속 진화: ?fast=1 일 때만 돌봄 1회 + 수면 5초 (기본값 돌봄 3회 + 날짜 변경·6시간 유지) */
+let fastMode = new URLSearchParams(location.search).get("fast") === "1";
+function careNeeded() { return fastMode ? 1 : 3; }
+function sleepNeededMs() { return fastMode ? 5000 : 6 * 3600 * 1000; }
 function dominantAxis() {
   const p = save.points;
   const max = Math.max(p.snack, p.bath, p.walk);
@@ -463,7 +489,7 @@ function completeCare(game, performance, mastery, gaugeKey, gaugeAmt) {
   save.points[game] += 2;
   save.careCount += 1;
   toast(AXIS_LABEL[game] + " +2 · 🪙+" + coins);
-  if (save.stage === "baby" && save.careCount >= 3) {
+  if (save.stage === "baby" && save.careCount >= careNeeded()) {
     save.juvenileAxis = dominantAxis();
     save.stage = "sleeping";
     save.juvenileTs = Date.now();
@@ -471,7 +497,7 @@ function completeCare(game, performance, mastery, gaugeKey, gaugeAmt) {
     SFX.evolve();
     setTimeout(() => toast(t("evolve", { type: t("type_" + save.juvenileAxis) })), 600);
     burst();
-  } else if (save.stage === "adult-ready" && save.careCount >= 3) {
+  } else if (save.stage === "adult-ready" && save.careCount >= careNeeded()) {
     graduate();
   }
   persist(); updateHUD();
@@ -500,7 +526,7 @@ function checkWake() {
   const now = Math.max(Date.now(), save.maxSeenTs);
   const j = new Date(save.juvenileTs), n = new Date(now);
   const dateChanged = j.getFullYear()!==n.getFullYear() || j.getMonth()!==n.getMonth() || j.getDate()!==n.getDate();
-  if (dateChanged && now - save.juvenileTs >= 6 * 3600 * 1000) {
+  if ((fastMode || dateChanged) && now - save.juvenileTs >= sleepNeededMs()) {
     save.stage = "adult-ready";
     toast(t("wake"));
     persist();
@@ -799,7 +825,7 @@ function drawParticles() {
 </script>
 <script>
 /* ============ 미니게임: 간식 ============ */
-const snack = { phase:"cut", lines:[128,180,232], cut:[false,false,false], accuracy:[], knifeX:180, started:0, feedT:0, ingredient:0 };
+const snack = { phase:"cut", lines:[110,180,250], cut:[false,false,false], accuracy:[], knifeX:180, started:0, feedT:0, ingredient:0 };
 function startSnack() {
   if (save.stage === "egg") return toast(t("eggFirst"));
   hideToast();
@@ -810,9 +836,9 @@ function startSnack() {
 function snackCutAt(x) {
   let best = -1, bestD = 999;
   snack.lines.forEach((lx, i) => { if (!snack.cut[i] && Math.abs(x - lx) < bestD) { bestD = Math.abs(x - lx); best = i; } });
-  if (best >= 0 && bestD <= 26) {
+  if (best >= 0 && bestD <= 52) {
     snack.cut[best] = true;
-    snack.accuracy.push(1 - bestD / 26);
+    snack.accuracy.push(Math.max(0.4, 1 - bestD / 70));
     SFX.cut(); petBounce = -8; setTimeout(() => petBounce = 0, 160);
     if (snack.cut.every(Boolean)) { snack.phase = "feed"; toast(t("snackDrag")); }
   }
@@ -830,29 +856,35 @@ function drawSnack() {
   ctx.fillText(snack.phase === "cut" ? t("snackCut", { ingredient: INGREDIENT_NAMES[LANG][snack.ingredient] }) : t("snackFeed"), 180, 150);
   ctx.textAlign = "left";
   // 도마
-  ctx.fillStyle = "#e8cfa0"; roundRect(52, 300, 256, 150, 18); ctx.fill();
+  ctx.fillStyle = "#e8cfa0"; roundRect(24, 272, 312, 196, 18); ctx.fill();
   ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 3; ctx.stroke();
   // 케이크 조각
-  const bounds = [76, 128, 180, 232, 284];
+  const bounds = [40, 110, 180, 250, 320];
   const ing = INGREDIENTS[snack.ingredient];
   const colors = ing.colors;
   for (let i = 0; i < 4; i++) {
     const gap = (i > 0 && snack.cut[i-1] ? 5 : 0) + (i < 3 && snack.cut[i] ? -0 : 0);
     ctx.fillStyle = colors[i];
-    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 322, bounds[i+1]-bounds[i]-6, 104, 10); ctx.fill();
+    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 292, bounds[i+1]-bounds[i]-6, 156, 12); ctx.fill();
     ctx.fillStyle = "#fff8";
-    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 322, bounds[i+1]-bounds[i]-6, 26, 10); ctx.fill();
-    ctx.font = "22px sans-serif"; ctx.fillText(ing.icon, bounds[i] + 12, 352);
+    roundRect(bounds[i] + 3 + (i>0 && snack.cut[i-1] ? 4 : 0), 292, bounds[i+1]-bounds[i]-6, 38, 12); ctx.fill();
+    ctx.font = "34px sans-serif"; ctx.fillText(ing.icon, bounds[i] + 16, 336);
   }
   // 가이드 선
   snack.lines.forEach((lx, i) => {
     if (snack.cut[i]) return;
     ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 3; ctx.setLineDash([8,7]);
-    ctx.beginPath(); ctx.moveTo(lx, 308); ctx.lineTo(lx, 442); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(lx, 282); ctx.lineTo(lx, 458); ctx.stroke(); ctx.setLineDash([]);
   });
-  // 키보드 칼
-  ctx.font = "30px sans-serif"; ctx.fillText("🔪", snack.knifeX - 14, 300);
-  drawPet(180, 560, 0.95, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
+  // 파스텔 플라스틱 빵칼
+  ctx.save(); ctx.translate(snack.knifeX, 262); ctx.rotate(-0.5);
+  ctx.fillStyle = "#ffd6e8"; ctx.strokeStyle = "#e87ab0"; ctx.lineWidth = 3;
+  roundRect(-8, -58, 20, 62, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#a8e6ff";
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(12, -46 + i * 14, 6, 0, Math.PI*2); ctx.fill(); }
+  ctx.fillStyle = "#ffb3d1"; roundRect(-10, 2, 24, 34, 11); ctx.fill(); ctx.stroke();
+  ctx.restore();
+  drawPet(180, 580, 0.85, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
 }
 
 /* ============ 미니게임: 목욕 ============ */
@@ -875,6 +907,10 @@ function bathRub(x, y) {
   let hit = false;
   for (const b of bath.bubbles) if (b.alive && Math.hypot(b.x-x, b.y-y) < b.r + 16) { b.alive = false; hit = true; }
   if (hit) { SFX.rub(); if (Math.random() < 0.4) SFX.bubble(); }
+  if (!bath.rinsed && bath.bubbles.length && bathCoverage() >= 1) {
+    bath.rinsed = true; burst(); SFX.splash();
+    setTimeout(() => { if (mode === "bath") bathRinse(); }, 400);
+  }
 }
 function bathRinse() {
   const cov = bathCoverage();
@@ -911,8 +947,9 @@ function startWalk() {
   if (save.stage === "egg") return toast(t("eggFirst"));
   hideToast();
   mode = "walk"; walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0; walk.hits = 0; walk.done = false; walk.scroll = 0; walk.lastStep = 0;
-  walk.obstacles = [];
-  for (let i = 0; i < 7; i++) walk.obstacles.push({ x: 420 + i * 190 + Math.random()*70, hit:false });
+  walk.obstacles = [{ x: 420, hit:false }];
+  walk.spawnT = 0; walk.hidden = null; walk.hiddenGot = false;
+  if (Math.random() < 0.18) walk.hidden = { x: 900 + Math.random() * 1400, got:false };
 }
 function walkJump() {
   if (walk.y === 0) { walk.vy = -13.5; SFX.jump(); }
@@ -925,14 +962,29 @@ function updateWalk(dt) {
   }
   walk.vy += 0.65; walk.y = Math.min(0, walk.y + walk.vy);
   if (walk.y === 0) walk.vy = 0;
+  walk.spawnT += dt;
+  if (walk.t < 18 && walk.spawnT >= 1.55) {
+    walk.spawnT = 0;
+    walk.obstacles.push({ x: 400 + Math.random() * 60, hit:false });
+  }
   for (const o of walk.obstacles) {
     o.x -= sp;
-    if (!o.hit && o.x > 66 && o.x < 116 && walk.y > -52) { o.hit = true; walk.hits += 1; walk.slowUntil = performance.now() + 500; tone(160,.15,"square",.08,90); }
+    if (!o.hit && o.x > 78 && o.x < 104 && walk.y > -40) { o.hit = true; walk.hits += 1; walk.slowUntil = performance.now() + 500; tone(160,.15,"square",.1,90); }
+  }
+  walk.obstacles = walk.obstacles.filter(o => o.x > -50);
+  if (walk.hidden && !walk.hidden.got) {
+    walk.hidden.x -= sp;
+    if (walk.hidden.x > 70 && walk.hidden.x < 114 && walk.y < -30) {
+      walk.hidden.got = true; walk.hiddenGot = true;
+      SFX.evolve(); burst();
+      toast("🍀 +20");
+    }
   }
   if (walk.t >= walk.dur && !walk.done) {
     walk.done = true; mode = "room";
     const perf = Math.max(0.3, 1 - walk.hits * 0.18);
     completeCare("walk", perf, walk.hits === 0, "mood", 2);
+    if (walk.hiddenGot) { save.coins += 20; persist(); updateHUD(); toast("🍀 +20 🪙"); }
   }
 }
 function drawWalk() {
@@ -955,7 +1007,12 @@ function drawWalk() {
     ctx.fillStyle = "#5da85d"; ctx.beginPath(); ctx.arc(o.x+8, 416, 24, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = "#7a5c3e";
   }
-  drawPet(92, 428 + walk.y, 0.85, { happy: walk.y < -20 });
+  if (walk.hidden && !walk.hidden.got) {
+    ctx.font = "30px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("🍀", walk.hidden.x, 400 + Math.sin(performance.now()/200)*6);
+    ctx.textAlign = "left";
+  }
+  drawPet(92, 440 + walk.y, 0.58, { happy: walk.y < -20 });
   ctx.fillStyle = "#4a7a96"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
   ctx.fillText(t("walkTitle", { sec: Math.max(0, Math.ceil(walk.dur - walk.t)) }), 180, 150);
   ctx.textAlign = "left";
@@ -965,7 +1022,7 @@ function drawWalk() {
 function drawDeco() {
   drawRoom();
   ctx.fillStyle = "#00000055"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#fffdf4"; roundRect(24, 130, 312, 430, 20); ctx.fill();
+  ctx.fillStyle = "#fffdf4"; roundRect(24, 118, 312, 452, 20); ctx.fill();
   ctx.fillStyle = "#1B365D"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
   ctx.fillText(t("decoTitle", { coins: save.coins }), 180, 168); ctx.textAlign = "left";
   // 가구 12종 4x3 그리드
@@ -998,13 +1055,16 @@ function drawDeco() {
     ctx.fillText(equipped ? t("equipped") : owned ? t("equip") : "🪙" + c.price, x + 33, y + 72);
     ctx.textAlign = "left";
   });
+  ctx.fillStyle = "#4a3b28"; ctx.font = "bold 13px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(itemName(decoSelected) + " — " + itemDesc(decoSelected), 180, 560);
+  ctx.textAlign = "left";
 }
 function decoTap(x, y) {
   let handled = false;
   FURNITURE.forEach((f, i) => {
     const fx = 40 + (i % 4) * 74, fy = 186 + Math.floor(i / 4) * 84;
     if (x >= fx && x <= fx + 66 && y >= fy && y <= fy + 76) {
-      handled = true;
+      handled = true; decoSelected = f.id;
       if (!save.furniture.includes(f.id)) {
         if (save.coins < f.price) return toast(t("needCoins", { price: f.price }));
         save.coins -= f.price; save.furniture.push(f.id); SFX.coin();
@@ -1017,7 +1077,7 @@ function decoTap(x, y) {
   COSTUMES.forEach((c, i) => {
     const cx = 40 + i * 74, cy = 466;
     if (x >= cx && x <= cx + 66 && y >= cy && y <= cy + 76) {
-      handled = true;
+      handled = true; decoSelected = c.id;
       if (!save.costumes.includes(c.id)) {
         if (save.coins < c.price) return toast(t("needCoins", { price: c.price }));
         save.coins -= c.price; save.costumes.push(c.id); SFX.coin();
@@ -1155,6 +1215,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ============ 메인 루프·초기화 ============ */
 let lastT = performance.now();
+let lastWakeCheck = 0;
 function drawLoading() {
   ctx.fillStyle = "#fdf6e3"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = "#d9c48f"; ctx.lineWidth = 3;
@@ -1167,6 +1228,7 @@ function drawLoading() {
 function loop(now) {
   if (paused) return; // onResume에서 재개
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (now - lastWakeCheck >= 500) { lastWakeCheck = now; checkWake(); }
   {
     if (mode === "room" || mode === "deco") { if (mode === "deco") drawDeco(); else drawRoom(); }
     else if (mode === "snack") drawSnack();
