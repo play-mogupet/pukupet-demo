@@ -63,9 +63,19 @@
   #coin .pxico { width: 20px; height: 20px; }
   #toast { display: flex; align-items: center; gap: 7px; }
   #toast .pxico { width: 22px; height: 22px; }
-  #dexBtn { position: absolute; left: 12px; top: 168px; min-height: 44px; display: flex; align-items: center; gap: 5px;
+  #roomBtns { position: absolute; left: 12px; top: 168px; display: flex; gap: 8px; z-index: 4; }
+  #dexBtn, #bagBtn { position: relative; min-height: 44px; display: flex; align-items: center; gap: 5px;
     background: #fffdf4e6; border: 2px solid #e8d9ae; border-radius: 999px; padding: 6px 12px 6px 8px;
-    font-weight: 800; color: #6b5a33; font-size: 13px; cursor: pointer; z-index: 4; }
+    font-weight: 800; color: #6b5a33; font-size: 13px; cursor: pointer; }
+  #bagBadge { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; border-radius: 999px;
+    background: #e53935; border: 2px solid #fff; color: #fff; font-size: 11px; font-weight: 800;
+    display: none; align-items: center; justify-content: center; padding: 0 4px; }
+  .btn { position: relative; }
+  .buffBadge { position: absolute; top: -8px; right: -4px; min-width: 18px; height: 18px; border-radius: 999px;
+    background: #56ccf2; border: 2px solid #fff; color: #fff; font-size: 10px; font-weight: 800;
+    display: none; align-items: center; justify-content: center; padding: 0 4px; z-index: 2; }
+  #toast button { pointer-events: auto; border: none; border-radius: 999px; background: #ffd94d; color: #4a3b28;
+    font-weight: 800; font-size: 13px; padding: 5px 12px; min-height: 30px; cursor: pointer; }
   .btn .pxico { width: 30px; height: 30px; }
   .btn.badge { position: relative; }
   .btn.badge::after { content: ""; position: absolute; top: 7px; right: 9px; width: 11px; height: 11px;
@@ -85,14 +95,17 @@
     <div id="coin"><canvas class="pxico" width="28" height="28" data-icon="coin"></canvas><span id="coinNum">0</span></div>
   </div>
   <div id="evo"></div>
-  <button id="dexBtn"><canvas class="pxico" width="28" height="28" data-icon="paw"></canvas><span>Collection</span></button>
+  <div id="roomBtns">
+    <button id="dexBtn"><canvas class="pxico" width="28" height="28" data-icon="paw"></canvas><span>Collection</span></button>
+    <button id="bagBtn"><canvas class="pxico" width="28" height="28" data-icon="bag"></canvas><span>Bag</span><span id="bagBadge"></span></button>
+  </div>
   <div id="toast"></div>
   
   <div id="buttons">
-    <button class="btn" data-act="snack"><canvas class="pxico" width="32" height="32" data-icon="cake"></canvas><small>Snack</small></button>
-    <button class="btn" data-act="bath"><canvas class="pxico" width="32" height="32" data-icon="bath"></canvas><small>Bath</small></button>
-    <button class="btn" data-act="walk"><canvas class="pxico" width="32" height="32" data-icon="leaf"></canvas><small>Walk</small></button>
-    <button class="btn" data-act="deco"><canvas class="pxico" width="32" height="32" data-icon="sofa"></canvas><small>Decorate</small></button>
+    <button class="btn" data-act="snack"><span class="buffBadge"></span><canvas class="pxico" width="32" height="32" data-icon="cake"></canvas><small>Snack</small></button>
+    <button class="btn" data-act="bath"><span class="buffBadge"></span><canvas class="pxico" width="32" height="32" data-icon="bath"></canvas><small>Bath</small></button>
+    <button class="btn" data-act="walk"><span class="buffBadge"></span><canvas class="pxico" width="32" height="32" data-icon="leaf"></canvas><small>Walk</small></button>
+    <button class="btn" data-act="deco"><span class="buffBadge"></span><canvas class="pxico" width="32" height="32" data-icon="sofa"></canvas><small>Decorate</small></button>
   </div>
 </div></div></div>
 <script src="https://www.youtube.com/game_api/v1"></script>
@@ -168,6 +181,8 @@ function defaultSave() {
     daily: { date: null, plays: 0 },
     playsByGame: { snack: 0, bath: 0, walk: 0 },
     lastGame: null, streak: 0,
+    consumables: { lunchbox:0, bathbomb:0, charm:0, gloves:0, mask:0 },
+    buffs: { bathPerfect:0, walkCharm:0, careGloves:0, sleepCut:0 },
   };
 }
 function migrate(raw) {
@@ -185,6 +200,11 @@ function migrate(raw) {
     out.gauges.clean = Math.max(0, Math.min(4, out.gauges.clean));
     out.gauges.mood = Math.max(0, Math.min(6, out.gauges.mood));
     if (!Array.isArray(out.themes)) out.themes = [];
+    out.consumables = Object.assign({ lunchbox:0, bathbomb:0, charm:0, gloves:0, mask:0 }, s.consumables || {});
+    for (const k in out.consumables) out.consumables[k] = Math.max(0, Math.min(99, out.consumables[k] | 0));
+    out.buffs = Object.assign({ bathPerfect:0, walkCharm:0, careGloves:0, sleepCut:0 }, s.buffs || {});
+    out.buffs.careGloves = Math.max(0, Math.min(3, out.buffs.careGloves | 0));
+    for (const k of ["bathPerfect","walkCharm","sleepCut"]) out.buffs[k] = out.buffs[k] ? 1 : 0;
     return out;
   } catch (e) { return defaultSave(); }
 }
@@ -223,7 +243,7 @@ const I18N = {
     decoTitle:"방 꾸미기 · {coins}", placed:"배치 중", place:"배치하기",
     costume:"코스튬", equipped:"착용 중", equip:"착용하기",
     needCoins:"코인이 부족해요 ({price})", bought:"{item} 구매!",
-    walkTap:"터치해서 점프!", dexBtn:"도감", dexGuide:"교체할 펫을 눌러 바로 함께할 수 있어요", dexPopupGuide:"눌러서 함께해요", dexSelect:"선택", dexCurrent:"함께하는 중", dexLocked:"아직 못 만났어요", companionPlay:"이 펫과 함께하기", companionBack:"원래대로", closeBtn:"닫기", companionToast:"{name}이(가) 함께해요!", companionBackToast:"원래 펫으로 돌아왔어요", boughtPlace:"{item} 구매! 꾸미기 탭에서 바로 배치!", boughtEquip:"{item} 구매! 꾸미기 탭에서 바로 장착!", boughtTheme:"{item} 구매! 꾸미기 탭 · 방 테마에서 바로 적용!", ownedPlace:"보유·배치", ownedEquip:"보유·장착", decoGuide:"보유한 아이템을 누르면 바로 장착·배치돼요", tabFurniture:"가구", tabCostume:"코스튬", tabTheme:"방 테마", themeApply:"적용하기", themeApplied:"적용 중", theme_default:"기본 방", theme_sakura:"벚꽃 방", theme_starry:"별빛 밤하늘 방", theme_mint:"민트 숲 방", themeDesc_default:"포근한 기본 방이에요", themeDesc_sakura:"흩날리는 꽃잎의 봄방", themeDesc_starry:"별이 반짝이는 밤방", themeDesc_mint:"싱그러운 숲속 방", loading:"ぷく…" },
+    walkTap:"터치해서 점프!", dexBtn:"도감", dexGuide:"교체할 펫을 눌러 바로 함께할 수 있어요", dexPopupGuide:"눌러서 함께해요", dexSelect:"선택", dexCurrent:"함께하는 중", dexLocked:"아직 못 만났어요", companionPlay:"이 펫과 함께하기", companionBack:"원래대로", closeBtn:"닫기", companionToast:"{name}이(가) 함께해요!", companionBackToast:"원래 펫으로 돌아왔어요", boughtPlace:"{item} 구매! 꾸미기 탭에서 바로 배치!", boughtEquip:"{item} 구매! 꾸미기 탭에서 바로 장착!", boughtTheme:"{item} 구매! 꾸미기 탭 · 방 테마에서 바로 적용!", ownedPlace:"보유·배치", ownedEquip:"보유·장착", decoGuide:"보유한 아이템을 누르면 바로 장착·배치돼요", tabFurniture:"가구", tabCostume:"코스튬", tabTheme:"방 테마", themeApply:"적용하기", themeApplied:"적용 중", theme_default:"기본 방", theme_sakura:"벚꽃 방", theme_starry:"별빛 밤하늘 방", theme_mint:"민트 숲 방", themeDesc_default:"포근한 기본 방이에요", themeDesc_sakura:"흩날리는 꽃잎의 봄방", themeDesc_starry:"별이 반짝이는 밤방", themeDesc_mint:"싱그러운 숲속 방", tabConsumable:"소모품", bagBtn:"가방", bagTitle:"가방 · 소모품 {n}개", bagEmpty:"아직 산 소모품이 없어요", bagEmptyGuide:"상점 소모품 탭에서 살 수 있어요", use:"사용", used:"{item} 사용!", ownedCount:"보유 ×{n}", onceTag:"1회용", undo:"되돌리기", undone:"{item} 사용을 되돌렸어요", gaugeFull:"이미 가득 찼어요", bagFull:"가방이 가득 찼어요", replaceWith:"{item}(으)로 교체할까요?", replaced:"교체됐어요", badgeCharm:"부적 ×{n}", badgePerfect:"완벽 ×{n}", badgeGloves:"장갑 ×{n}", badgeMask:"안대 ×{n}", sleepCutToast:"수면 2시간 줄었어요 · 4시간", boughtConsumable:"{item} 1개 샀어요 · 가방에서 쓸 수 있어요", cons_lunchbox:"든든 도시락", cons_bathbomb:"비누 목욕볼", cons_charm:"행운의 산책 부적", cons_gloves:"반짝 장갑", cons_mask:"꿀잠 안대", consDesc_lunchbox:"배고픔 +3 바로 채워요", consDesc_bathbomb:"청결 +2 · 다음 목욕 완벽 판정", consDesc_charm:"다음 산책 장애물 0 · 클로버 확정 +20", consDesc_gloves:"다음 돌봄 3회 만점 · 코인 +15씩", consDesc_mask:"다음 수면 2시간 단축 · 6시간 → 4시간", buyBtn:"구매하기", releaseBtn:"해제", coinShort:"코인 부족", priceLine:"가격 {price} · 보유 {coins} · 구매 후 {after}", shortLine:"가격 {price} · 보유 {coins} · 부족 {short}", loading:"ぷく…" },
   ja: { snack:"おやつ", bath:"おふろ", walk:"おさんぽ", deco:"もようがえ",
     axis_snack:"くいしんぼう", axis_bath:"きれいずき", axis_walk:"げんき",
     type_snack:"くいしんぼうタイプ", type_bath:"きれいずきタイプ", type_walk:"げんきタイプ",
@@ -243,7 +263,7 @@ const I18N = {
     decoTitle:"もようがえ · {coins}", placed:"設置中", place:"設置する",
     costume:"コスチューム", equipped:"着用中", equip:"着用する",
     needCoins:"コインが足りないよ（{price}）", bought:"{item} を買ったよ！",
-    walkTap:"タップでジャンプ!", dexBtn:"ずかん", dexGuide:"チェンジしたいペットをタップすると、すぐいっしょになれるよ", dexPopupGuide:"タップでいっしょに", dexSelect:"えらぶ", dexCurrent:"いっしょ中", dexLocked:"まだ会ってない", companionPlay:"このペットといっしょに", companionBack:"もとにもどす", closeBtn:"とじる", companionToast:"{name}といっしょだよ!", companionBackToast:"もとのペットにもどったよ", boughtPlace:"{item}を買ったよ!もようがえですぐ設置!", boughtEquip:"{item}を買ったよ!もようがえですぐ着用!", boughtTheme:"{item}を買ったよ!もようがえ・部屋テーマですぐ適用!", ownedPlace:"持ってる・設置", ownedEquip:"持ってる・着用", decoGuide:"持っているアイテムをタップするとすぐ着用・設置できるよ", tabFurniture:"家具", tabCostume:"コスチューム", tabTheme:"部屋テーマ", themeApply:"適用する", themeApplied:"適用中", theme_default:"基本の部屋", theme_sakura:"桜の部屋", theme_starry:"星空の部屋", theme_mint:"ミントの森の部屋", themeDesc_default:"ほっこり基本の部屋だよ", themeDesc_sakura:"花びら舞う春の部屋", themeDesc_starry:"星がきらめく夜の部屋", themeDesc_mint:"さわやかな森の部屋", loading:"ぷく…" },
+    walkTap:"タップでジャンプ!", dexBtn:"ずかん", dexGuide:"チェンジしたいペットをタップすると、すぐいっしょになれるよ", dexPopupGuide:"タップでいっしょに", dexSelect:"えらぶ", dexCurrent:"いっしょ中", dexLocked:"まだ会ってない", companionPlay:"このペットといっしょに", companionBack:"もとにもどす", closeBtn:"とじる", companionToast:"{name}といっしょだよ!", companionBackToast:"もとのペットにもどったよ", boughtPlace:"{item}を買ったよ!もようがえですぐ設置!", boughtEquip:"{item}を買ったよ!もようがえですぐ着用!", boughtTheme:"{item}を買ったよ!もようがえ・部屋テーマですぐ適用!", ownedPlace:"持ってる・設置", ownedEquip:"持ってる・着用", decoGuide:"持っているアイテムをタップするとすぐ着用・設置できるよ", tabFurniture:"家具", tabCostume:"コスチューム", tabTheme:"部屋テーマ", themeApply:"適用する", themeApplied:"適用中", theme_default:"基本の部屋", theme_sakura:"桜の部屋", theme_starry:"星空の部屋", theme_mint:"ミントの森の部屋", themeDesc_default:"ほっこり基本の部屋だよ", themeDesc_sakura:"花びら舞う春の部屋", themeDesc_starry:"星がきらめく夜の部屋", themeDesc_mint:"さわやかな森の部屋", tabConsumable:"消耗品", bagBtn:"バッグ", bagTitle:"バッグ・消耗品{n}個", bagEmpty:"まだ持っていないよ", bagEmptyGuide:"おみせの消耗品タブで買えるよ", use:"つかう", used:"{item}をつかったよ!", ownedCount:"所持×{n}", onceTag:"1回", undo:"もどす", undone:"{item}を使う前にもどしたよ", gaugeFull:"もう満タンだよ", bagFull:"バッグがいっぱいだよ", replaceWith:"{item}に入れ替える?", replaced:"入れ替えたよ", badgeCharm:"お守り×{n}", badgePerfect:"完璧×{n}", badgeGloves:"手袋×{n}", badgeMask:"アイマスク×{n}", sleepCutToast:"睡眠2時間短縮・4時間", boughtConsumable:"{item}を1個買ったよ・バッグで使えるよ", cons_lunchbox:"しっかりお弁当", cons_bathbomb:"せっけんバスボム", cons_charm:"幸運のおさんぽお守り", cons_gloves:"きらきら手袋", cons_mask:"ぐっすりアイマスク", consDesc_lunchbox:"おなか+3すぐ回復", consDesc_bathbomb:"きれい+2・次のおふろが完璧", consDesc_charm:"次のおさんぽ障害物なし・クローバー確定", consDesc_gloves:"次のお世話3回が満点・コイン+15", consDesc_mask:"次の睡眠2時間短縮・6→4時間", buyBtn:"買う", releaseBtn:"はずす", coinShort:"コイン不足", priceLine:"価格{price}・所持{coins}・購入後{after}", shortLine:"価格{price}・所持{coins}・不足{short}", loading:"ぷく…" },
   zh: { snack:"點心", bath:"洗澡", walk:"散步", deco:"佈置",
     axis_snack:"貪吃", axis_bath:"愛乾淨", axis_walk:"活力",
     type_snack:"貪吃型", type_bath:"愛乾淨型", type_walk:"活力型",
@@ -263,7 +283,7 @@ const I18N = {
     decoTitle:"佈置房間 · {coins}", placed:"擺放中", place:"擺放",
     costume:"服裝", equipped:"穿戴中", equip:"穿上",
     needCoins:"金幣不夠（{price}）", bought:"買下{item}了！",
-    walkTap:"點擊跳躍!", dexBtn:"圖鑑", dexGuide:"點擊想更換的寵物，馬上就能一起玩", dexPopupGuide:"點按一起玩", dexSelect:"選擇", dexCurrent:"一起玩中", dexLocked:"還沒遇見", companionPlay:"和這隻寵物一起玩", companionBack:"回到原本", closeBtn:"關閉", companionToast:"和{name}一起玩!", companionBackToast:"回到原本的寵物了", boughtPlace:"買下{item}了!在佈置頁馬上擺放!", boughtEquip:"買下{item}了!在佈置頁馬上穿上!", boughtTheme:"買下{item}了!在佈置·房間主題馬上套用!", ownedPlace:"已擁有·擺放", ownedEquip:"已擁有·穿上", decoGuide:"點按擁有的物品就能馬上穿上·擺放", tabFurniture:"家具", tabCostume:"服裝", tabTheme:"房間主題", themeApply:"套用", themeApplied:"套用中", theme_default:"基本房間", theme_sakura:"櫻花房", theme_starry:"星空房", theme_mint:"薄荷森林房", themeDesc_default:"溫暖的基本房間", themeDesc_sakura:"花瓣飛舞的春日房", themeDesc_starry:"星星閃爍的夜晚房", themeDesc_mint:"清新的森林房", loading:"噗咕…" },
+    walkTap:"點擊跳躍!", dexBtn:"圖鑑", dexGuide:"點擊想更換的寵物，馬上就能一起玩", dexPopupGuide:"點按一起玩", dexSelect:"選擇", dexCurrent:"一起玩中", dexLocked:"還沒遇見", companionPlay:"和這隻寵物一起玩", companionBack:"回到原本", closeBtn:"關閉", companionToast:"和{name}一起玩!", companionBackToast:"回到原本的寵物了", boughtPlace:"買下{item}了!在佈置頁馬上擺放!", boughtEquip:"買下{item}了!在佈置頁馬上穿上!", boughtTheme:"買下{item}了!在佈置·房間主題馬上套用!", ownedPlace:"已擁有·擺放", ownedEquip:"已擁有·穿上", decoGuide:"點按擁有的物品就能馬上穿上·擺放", tabFurniture:"家具", tabCostume:"服裝", tabTheme:"房間主題", themeApply:"套用", themeApplied:"套用中", theme_default:"基本房間", theme_sakura:"櫻花房", theme_starry:"星空房", theme_mint:"薄荷森林房", themeDesc_default:"溫暖的基本房間", themeDesc_sakura:"花瓣飛舞的春日房", themeDesc_starry:"星星閃爍的夜晚房", themeDesc_mint:"清新的森林房", tabConsumable:"消耗品", bagBtn:"包包", bagTitle:"包包・消耗品{n}個", bagEmpty:"還沒有買過消耗品", bagEmptyGuide:"在商店消耗品分頁可以買", use:"使用", used:"使用了{item}!", ownedCount:"擁有×{n}", onceTag:"一次性", undo:"復原", undone:"已復原{item}", gaugeFull:"已經滿了", bagFull:"包包滿了", replaceWith:"要替換成{item}嗎？", replaced:"已替換", badgeCharm:"護符×{n}", badgePerfect:"完美×{n}", badgeGloves:"手套×{n}", badgeMask:"眼罩×{n}", sleepCutToast:"睡眠縮短2小時・4小時", boughtConsumable:"買了1個{item}・可在包包使用", cons_lunchbox:"飽足便當", cons_bathbomb:"香皂沐浴球", cons_charm:"幸運散步護符", cons_gloves:"閃亮手套", cons_mask:"好眠眼罩", consDesc_lunchbox:"飽足+3立刻補滿", consDesc_bathbomb:"乾淨+2・下次洗澡必定完美", consDesc_charm:"下次散步沒有障礙・必得幸運草", consDesc_gloves:"接下來3次照顧滿分・金幣+15", consDesc_mask:"下次睡眠縮短2小時・6→4小時", buyBtn:"購買", releaseBtn:"解除", coinShort:"金幣不足", priceLine:"價格{price}・擁有{coins}・購買後{after}", shortLine:"價格{price}・擁有{coins}・不足{short}", loading:"噗咕…" },
   en: { snack:"Snack", bath:"Bath", walk:"Walk", deco:"Decorate",
     axis_snack:"Muncher", axis_bath:"Neat", axis_walk:"Active",
     type_snack:"Muncher type", type_bath:"Neat type", type_walk:"Active type",
@@ -283,7 +303,7 @@ const I18N = {
     decoTitle:"Room · {coins}", placed:"Placed", place:"Place",
     costume:"Costumes", equipped:"Wearing", equip:"Wear",
     needCoins:"Not enough coins ({price})", bought:"{item} bought!",
-    walkTap:"TAP TO JUMP!", dexBtn:"Collection", dexGuide:"Tap a pet to bring it along right away", dexPopupGuide:"Tap to play together", dexSelect:"Select", dexCurrent:"With you", dexLocked:"Not met yet", companionPlay:"Play with this pet", companionBack:"Back to my pet", closeBtn:"Close", companionToast:"{name} is with you!", companionBackToast:"Back to your pet", boughtPlace:"{item} bought! Place it in Decorate!", boughtEquip:"{item} bought! Wear it in Decorate!", boughtTheme:"{item} bought! Apply it in Decorate · Room Themes!", ownedPlace:"Owned · place", ownedEquip:"Owned · wear", decoGuide:"Tap an owned item to wear or place it", tabFurniture:"Furniture", tabCostume:"Costumes", tabTheme:"Room Themes", themeApply:"Apply", themeApplied:"Applied", theme_default:"Cozy Room", theme_sakura:"Sakura Room", theme_starry:"Starry Night Room", theme_mint:"Mint Forest Room", themeDesc_default:"Your cozy starter room", themeDesc_sakura:"A spring room of drifting petals", themeDesc_starry:"A room of twinkling stars", themeDesc_mint:"A fresh forest room", loading:"puku…" },
+    walkTap:"TAP TO JUMP!", dexBtn:"Collection", dexGuide:"Tap a pet to bring it along right away", dexPopupGuide:"Tap to play together", dexSelect:"Select", dexCurrent:"With you", dexLocked:"Not met yet", companionPlay:"Play with this pet", companionBack:"Back to my pet", closeBtn:"Close", companionToast:"{name} is with you!", companionBackToast:"Back to your pet", boughtPlace:"{item} bought! Place it in Decorate!", boughtEquip:"{item} bought! Wear it in Decorate!", boughtTheme:"{item} bought! Apply it in Decorate · Room Themes!", ownedPlace:"Owned · place", ownedEquip:"Owned · wear", decoGuide:"Tap an owned item to wear or place it", tabFurniture:"Furniture", tabCostume:"Costumes", tabTheme:"Room Themes", themeApply:"Apply", themeApplied:"Applied", theme_default:"Cozy Room", theme_sakura:"Sakura Room", theme_starry:"Starry Night Room", theme_mint:"Mint Forest Room", themeDesc_default:"Your cozy starter room", themeDesc_sakura:"A spring room of drifting petals", themeDesc_starry:"A room of twinkling stars", themeDesc_mint:"A fresh forest room", tabConsumable:"Items", bagBtn:"Bag", bagTitle:"Bag · {n} items", bagEmpty:"No items yet", bagEmptyGuide:"Buy them in the shop's Items tab", use:"Use", used:"Used {item}!", ownedCount:"×{n} owned", onceTag:"1 use", undo:"Undo", undone:"Undid {item}", gaugeFull:"Already full", bagFull:"Bag is full", replaceWith:"Replace with {item}?", replaced:"Replaced", badgeCharm:"Charm ×{n}", badgePerfect:"Perfect ×{n}", badgeGloves:"Gloves ×{n}", badgeMask:"Mask ×{n}", sleepCutToast:"Sleep −2h · 4h", boughtConsumable:"Bought {item} · use it from your Bag", cons_lunchbox:"Hearty Lunchbox", cons_bathbomb:"Soap Bath Bomb", cons_charm:"Lucky Walk Charm", cons_gloves:"Sparkle Gloves", cons_mask:"Sweet-Sleep Mask", consDesc_lunchbox:"Fills hunger +3 instantly", consDesc_bathbomb:"Clean +2 · next bath is perfect", consDesc_charm:"Next walk: no obstacles · clover +20", consDesc_gloves:"Next 3 care sessions maxed · +15 coins", consDesc_mask:"Next sleep 2h shorter · 6h → 4h", buyBtn:"Buy", releaseBtn:"Remove", coinShort:"Not enough coins", priceLine:"Price {price} · have {coins} · after {after}", shortLine:"Price {price} · have {coins} · short {short}", loading:"puku…" },
 };
 const ITEM_NAMES = {
   ko: { rug:"둥근 러그", cushion:"방석", lamp:"별빛 램프", plant:"화분", sofa:"구름 소파", bookshelf:"책장", aquarium:"어항", tv:"미니 TV", bed:"포근 침대", piano:"피아노", fireplace:"벽난로", castle:"캣타워 성", bow:"리본", hat:"밀짚모자", glasses:"동그란 안경", crown:"왕관" },
@@ -298,10 +318,10 @@ const SPECIES_NAMES = {
   en: { bath1:"Glossy Cat", bath2:"Bubble Hamster", bath3:"Soapy Bear", bath4:"Sparkle Otter", snack1:"Dango Pup", snack2:"Pudding Bunny", snack3:"Snack Boss", snack4:"Chompy Bear", walk1:"Jump Penguin", walk2:"Trampoline Fox", walk3:"Rope-Jump Monkey", walk4:"Marathon Pup" },
 };
 const INGREDIENT_NAMES = {
-  ko: ["딸기 케이크","주먹밥","푸딩","식빵","수박","치즈"],
-  ja: ["いちごケーキ","おにぎり","プリン","食パン","すいか","チーズ"],
-  zh: ["草莓蛋糕","飯糰","布丁","吐司","西瓜","起司"],
-  en: ["Strawberry Cake","Rice Ball","Pudding","Toast","Watermelon","Cheese"],
+  ko: ["딸기 케이크","주먹밥","푸딩","식빵","수박","치즈","도넛","마카롱","팬케이크","초콜릿바"],
+  ja: ["いちごケーキ","おにぎり","プリン","食パン","すいか","チーズ","ドーナツ","マカロン","パンケーキ","チョコバー"],
+  zh: ["草莓蛋糕","飯糰","布丁","吐司","西瓜","起司","甜甜圈","馬卡龍","鬆餅","巧克力棒"],
+  en: ["Strawberry Cake","Rice Ball","Pudding","Toast","Watermelon","Cheese","Donut","Macaron","Pancakes","Chocolate Bar"],
 };
 const NAMES_BY_LANG = {
   ko: ["푸쿠","뭉치","콩이","보리","두부","몽실","모찌","하루","구름","보들"],
@@ -323,8 +343,10 @@ const ITEM_DESC = {
 };
 let decoSelected = "rug";
 let decoTab = "furniture";
-function itemDesc(id) { return t("themeDesc_" + id) !== "themeDesc_" + id ? t("themeDesc_" + id) : ((ITEM_DESC[LANG] || ITEM_DESC.en)[id] || ""); }
-function itemName(id) { const th = t("theme_" + id); return th !== "theme_" + id ? th : (ITEM_NAMES[LANG][id] || ITEM_NAMES.en[id] || id); }
+function itemDesc(id) { const c = t("consDesc_" + id); if (c !== "consDesc_" + id) return c;
+  return t("themeDesc_" + id) !== "themeDesc_" + id ? t("themeDesc_" + id) : ((ITEM_DESC[LANG] || ITEM_DESC.en)[id] || ""); }
+function itemName(id) { const c = t("cons_" + id); if (c !== "cons_" + id) return c;
+  const th = t("theme_" + id); return th !== "theme_" + id ? th : (ITEM_NAMES[LANG][id] || ITEM_NAMES.en[id] || id); }
 function speciesName(sp) { return SPECIES_NAMES[LANG][sp.id] || sp.name; }
 function pickLang(tag) {
   if (!tag) return "en";
@@ -339,6 +361,7 @@ function applyLang() {
     b.querySelector("small").textContent = t(b.dataset.act);
   });
   document.querySelector("#dexBtn span").textContent = t("dexBtn");
+  document.querySelector("#bagBtn span").textContent = t("bagBtn");
   drawPxIcons();
   document.title = LANG === "ja" ? "ぷくペット" : LANG === "zh" ? "噗咕寵" : "PUKUPET";
 }
@@ -382,6 +405,20 @@ const INGREDIENTS = [
   {name:"식빵", icon:"bread", colors:["#f2d5a0","#e8c39e","#f2d5a0","#e8c39e"]},
   {name:"수박", icon:"melon", colors:["#ff8fa3","#ffb3c1","#ff8fa3","#ffb3c1"]},
   {name:"치즈", icon:"cheese", colors:["#ffd94d","#ffcf3f","#ffd94d","#ffcf3f"]},
+  {name:"도넛", icon:"donut", colors:["#ffb3c1","#ff9fb2","#ffb3c1","#ff9fb2"], rim:"#ff8fab", warm:false},
+  {name:"마카롱", icon:"macaron", colors:["#ffc9d6","#b8e8c9","#c9d6ff","#ffe6a0"], rim:"#e8a0bf", warm:false},
+  {name:"팬케이크", icon:"pancake", colors:["#f2c98a","#e8b878","#f2c98a","#e8b878"], rim:"#c97b4a", warm:true},
+  {name:"초콜릿바", icon:"chocolate", colors:["#8a5a3a","#7a4a2e","#8a5a3a","#7a4a2e"], rim:"#5a3a22", warm:false},
+];
+INGREDIENTS[0].rim="#ff8fab"; INGREDIENTS[1].rim="#3a4a3a"; INGREDIENTS[1].warm=true;
+INGREDIENTS[2].rim="#c97b4a"; INGREDIENTS[3].rim="#c97b4a"; INGREDIENTS[3].warm=true;
+INGREDIENTS[4].rim="#3d9970"; INGREDIENTS[5].rim="#e8a13a";
+const CONSUMABLES = [
+  {id:"lunchbox", price:35, icon:"lunchbox"},
+  {id:"bathbomb", price:45, icon:"bathbomb"},
+  {id:"charm", price:60, icon:"charm"},
+  {id:"gloves", price:70, icon:"gloves"},
+  {id:"mask", price:160, icon:"mask"},
 ];
 
 const ROOM_THEMES = [
@@ -507,7 +544,8 @@ let companionPopup = null, adultBounce = { id: null, until: 0 };
 let toastTimer = null;
 
 function hideToast() { clearTimeout(toastTimer); document.getElementById("toast").classList.remove("show"); }
-function toast(msg, icon) {
+let undoSnapshot = null, undoItemId = null, undoUntil = 0;
+function toast(msg, icon, opts) {
   const el = document.getElementById("toast");
   lastToast = msg;
   el.textContent = "";
@@ -518,9 +556,28 @@ function toast(msg, icon) {
     drawIcon(icon, 14, 14, 26, c.getContext("2d"));
   }
   el.appendChild(document.createTextNode(msg));
+  if (opts && opts.undo) {
+    undoSnapshot = opts.undo; undoItemId = opts.itemId; undoUntil = Date.now() + 800;
+    const btn = document.createElement("button");
+    btn.textContent = t("undo");
+    btn.addEventListener("click", () => undoUse());
+    el.appendChild(btn);
+  }
   el.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+  toastTimer = setTimeout(() => el.classList.remove("show"), opts && opts.undo ? 800 : 2200);
+}
+function undoUse() {
+  if (!undoSnapshot || Date.now() > undoUntil) return false;
+  save.consumables = undoSnapshot.consumables;
+  save.buffs = undoSnapshot.buffs;
+  save.gauges = undoSnapshot.gauges;
+  save.juvenileTs = undoSnapshot.juvenileTs;
+  const id = undoItemId;
+  undoSnapshot = null; undoItemId = null;
+  toast(t("undone", { item: itemName(id) }), "bag");
+  persist(); updateHUD();
+  return true;
 }
 
 /* ============ 코인·돌봄 규칙 ============ */
@@ -550,6 +607,85 @@ let fastMode = new URLSearchParams(location.search).get("fast") === "1";
 function careNeeded() { return fastMode ? 1 : 3; }
 function sleepNeededMs() { return fastMode ? 5000 : 6 * 3600 * 1000; }
 function grantFastCoins() { if (fastMode && save.coins < 8000) save.coins = 8000; }
+/* 소모품 5종 (67항) */
+let lastShopBuyAt = 0;
+function consumableById(id) { return CONSUMABLES.find(c => c.id === id) || null; }
+function consumableTotal() { return CONSUMABLES.reduce((a, c) => a + (save.consumables[c.id] || 0), 0); }
+function consumableUseBlocked(id) {
+  if (!save.consumables[id]) return true;
+  if (id === "lunchbox" && save.gauges.hunger >= GAUGE_SPEC.hunger.max) return true;
+  if (id === "bathbomb" && save.gauges.clean >= GAUGE_SPEC.clean.max) return true;
+  return false;
+}
+function buffActiveFor(id) {
+  return (id === "bathbomb" && save.buffs.bathPerfect > 0) ||
+    (id === "charm" && save.buffs.walkCharm > 0) ||
+    (id === "gloves" && save.buffs.careGloves > 0) ||
+    (id === "mask" && save.buffs.sleepCut > 0);
+}
+function buyConsumable(item) {
+  const now = performance.now();
+  if (now - lastShopBuyAt < 150) return false;
+  if ((save.consumables[item.id] || 0) >= 99) { toast(t("bagFull"), "bag"); return false; }
+  if (save.coins < item.price) { toast(t("needCoins", { price: item.price }), "coin"); return false; }
+  lastShopBuyAt = now;
+  save.coins -= item.price;
+  save.consumables[item.id] += 1;
+  SFX.coin();
+  toast(t("boughtConsumable", { item: itemName(item.id) }), item.icon);
+  persist(); updateHUD();
+  return true;
+}
+function applySleepCut() {
+  if (fastMode || !save.buffs.sleepCut) return;
+  save.juvenileTs -= 2 * 3600 * 1000;
+  save.buffs.sleepCut = 0;
+}
+function animateGauge(key) {
+  const cells = document.querySelectorAll("#g-" + key + " .cell");
+  cells.forEach((c, i) => {
+    if (i < save.gauges[key]) setTimeout(() => c.classList.add("on"), i * 80);
+  });
+}
+function useConsumable(id) {
+  const item = consumableById(id);
+  if (!item || consumableUseBlocked(id)) {
+    if (item && save.consumables[id]) toast(t("gaugeFull"), item.icon);
+    return false;
+  }
+  const replaced = buffActiveFor(id);
+  const snapshot = {
+    consumables: JSON.parse(JSON.stringify(save.consumables)),
+    buffs: JSON.parse(JSON.stringify(save.buffs)),
+    gauges: JSON.parse(JSON.stringify(save.gauges)),
+    juvenileTs: save.juvenileTs,
+  };
+  save.consumables[id] -= 1;
+  if (id === "lunchbox") {
+    save.gauges.hunger = Math.min(GAUGE_SPEC.hunger.max, save.gauges.hunger + 3);
+    spawnNotes(4); happyUntil = Date.now() + 1800;
+  } else if (id === "bathbomb") {
+    save.gauges.clean = Math.min(GAUGE_SPEC.clean.max, save.gauges.clean + 2);
+    save.buffs.bathPerfect = 1;
+    for (let i = 0; i < 8; i++) sparkles.push({ x: 130 + Math.random()*100, y: 340 + Math.random()*60, vx: (Math.random()-.5)*2, vy: -1.5, life: 1, color: "#bfe7f7" });
+  } else if (id === "charm") save.buffs.walkCharm = 1;
+  else if (id === "gloves") save.buffs.careGloves = 3;
+  else if (id === "mask") {
+    if (save.stage === "sleeping" && save.juvenileTs && !fastMode) {
+      save.juvenileTs -= 2 * 3600 * 1000;
+      const cap = Date.now() - sleepNeededMs() + 10 * 60 * 1000;
+      if (save.juvenileTs > cap) save.juvenileTs = cap;
+      save.buffs.sleepCut = 0;
+    } else save.buffs.sleepCut = 1;
+  }
+  SFX.coin();
+  persist(); updateHUD();
+  if (id === "lunchbox") animateGauge("hunger");
+  if (id === "bathbomb") animateGauge("clean");
+  toast(t("used", { item: itemName(id) }), item.icon, { undo: snapshot, itemId: id });
+  if (replaced) lastToast = t("replaced");
+  return true;
+}
 function speciesById(id) { return Object.values(SPECIES).flat().find(sp => sp.id === id) || null; }
 function spawnNotes(n) { for (let i = 0; i < (n || 4); i++) notes.push({ x: 140 + Math.random()*80, y: 340 + Math.random()*30, life: 1 }); }
 function dominantAxis() {
@@ -562,7 +698,10 @@ function dominantAxis() {
   return tied[0];
 }
 function completeCare(game, performance, mastery, gaugeKey, gaugeAmt) {
+  const glovesOn = save.buffs && save.buffs.careGloves > 0;
+  if (glovesOn) { performance = 1; mastery = true; }
   const coins = awardCoins(game, performance, mastery);
+  if (glovesOn) save.buffs.careGloves -= 1;
   happyUntil = Date.now() + 2600;
   spawnNotes(4);
   save.gauges[gaugeKey] = Math.min(GAUGE_SPEC[gaugeKey].max, save.gauges[gaugeKey] + gaugeAmt);
@@ -587,6 +726,7 @@ function completeCare(game, performance, mastery, gaugeKey, gaugeAmt) {
     happyUntil = Math.min(happyUntil, happyGraceUntil); // 유예 뒤 웃는 얼굴·Zzz 겹침 방지 (60항)
     save.stage = "sleeping";
     save.juvenileTs = Date.now();
+    applySleepCut();
     save.careCount = 0;
     SFX.evolve();
     setTimeout(() => toast(t("evolve", { type: t("type_" + save.juvenileAxis) }), "moon"), 600);
@@ -664,7 +804,23 @@ function updateHUD() {
     const map = { snack:"hunger", bath:"clean", walk:"mood" };
     b.classList.toggle("low", map[b.dataset.act] && save.gauges[map[b.dataset.act]] <= GAUGE_SPEC[map[b.dataset.act]].low);
     if (b.dataset.act === "deco") b.classList.toggle("badge", !!save.decoBadge);
+    const bb = b.querySelector(".buffBadge");
+    if (bb) {
+      const n = b.dataset.act === "bath" ? save.buffs.bathPerfect
+        : b.dataset.act === "walk" ? save.buffs.walkCharm
+        : b.dataset.act === "snack" ? save.buffs.careGloves : 0;
+      bb.style.display = n > 0 ? "flex" : "none";
+      bb.textContent = n > 0 ? "×" + n : "";
+      bb.title = b.dataset.act === "bath" ? t("badgePerfect", { n })
+        : b.dataset.act === "walk" ? t("badgeCharm", { n }) : t("badgeGloves", { n });
+    }
   });
+  const bagBadge = document.getElementById("bagBadge");
+  if (bagBadge) {
+    const total = consumableTotal();
+    bagBadge.style.display = total > 0 ? "flex" : "none";
+    bagBadge.textContent = total > 99 ? "99+" : String(total);
+  }
 }
 </script>
 <script>
@@ -706,6 +862,9 @@ const ICON_ART = {
   cap:["#4a5a6a","#ffd94d"], sun:["#ffd94d","#f2994a"], spark:["#ffd94d","#ff9fb2"],
   note:["#8f7fd8","#ff6b9d"], moon:["#ffeeb0","#7a86b8"], home:["#f4a261","#e76f51"],
   sakura:["#ffb3c1","#ff8fab"], starry:["#2e3a5f","#ffd94d"], tap:["#ffd9b3","#f2994a"],
+  donut:["#ffb3c1","#f2c98a"], macaron:["#ffc9d6","#fff3d6"], pancake:["#f2c98a","#c97b4a"], chocolate:["#8a5a3a","#5a3a22"],
+  lunchbox:["#f2994a","#fff3d6"], bathbomb:["#bfe7f7","#56ccf2"], charm:["#4caf50","#e53935"],
+  gloves:["#ffd94d","#ff9fb2"], mask:["#8f7fd8","#5a4a9a"], bag:["#f4a261","#c97b4a"],
 };
 function drawIcon(key, x, y, size, g) {
   g = g || ctx;
@@ -763,6 +922,16 @@ function drawIcon(key, x, y, size, g) {
     case "sakura": for (const [a,b] of [[6,2.5],[3,5],[9,5],[4.5,8.5],[7.5,8.5]]) C(a,b,2,A); C(6,6,1.4,B); break;
     case "starry": P(1,1,10,10,A); P(3,3,1.4,1.4,B); P(7.5,2.5,1.4,1.4,B); P(5.5,6,1.4,1.4,B); P(2.5,8.5,1.4,1.4,B); P(8.5,8,1.4,1.4,B); break;
     case "tap": P(5,1,2,6,A); P(3.5,5,5,5,A); P(3.5,5,1.6,3,B); P(8.5,5,1.6,3,B); break;
+    case "donut": C(6,6,4.8,B); C(6,6,4.2,A); C(6,6,1.7,"#fdf3d8"); P(3.5,3.5,1.2,1,"#fff"); P(7.5,4.5,1.2,1,"#56ccf2"); P(4.5,8,1.2,1,"#ffd94d"); P(8,8.5,1.2,1,"#fff"); break;
+    case "macaron": P(2,3,8,2.6,A); P(2,5.6,8,1.4,B); P(2,7,8,2.6,"#b8e8c9"); P(3,3.8,1.4,1,"#fff"); break;
+    case "pancake": P(2,8.5,8,1.8,A); P(2.3,6.7,7.4,1.8,B); P(2.6,4.9,6.8,1.8,A); P(5,3.2,2,1.6,"#ffe6a0"); P(4,4.8,4,1,B); break;
+    case "chocolate": P(2,2.5,8,7.5,A); P(5.7,2.5,0.8,7.5,B); P(2,6,8,0.8,B); P(3,3.5,1.6,1.6,B); P(7.4,7.4,1.6,1.6,B); break;
+    case "lunchbox": P(4,1,1,2.4,B); P(7,1,1,2.4,B); P(1.5,3.4,9,2,A); P(1.5,5.4,9,5,B); P(1.5,5.4,9,1.2,A); C(6,8,1.4,A); break;
+    case "bathbomb": C(6,7.5,3.8,A); C(3.5,3.5,1.6,"#fff"); C(7,2.8,1.3,"#fff"); C(9.5,4.5,1.1,"#fff"); P(4.5,6,1.4,1.4,"#fff"); break;
+    case "charm": P(5.6,0.8,0.8,2.6,B); C(4,4.6,2.2,A); C(8,4.6,2.2,A); C(4,8.2,2.2,A); C(8,8.2,2.2,A); P(5.6,8,1,3,"#2e7d32"); break;
+    case "gloves": P(2.4,3,1.4,4.4,A); P(4.2,2,1.4,5.4,A); P(6,1.8,1.4,5.6,A); P(7.8,2.6,1.4,4.8,A); P(2.4,6.6,6.8,3.6,A); P(2.4,10,6.8,1.4,B); P(4,7.6,1.2,1.2,"#fff"); break;
+    case "mask": P(0.8,4.6,2.2,1,B); P(9,4.6,2.2,1,B); P(2.4,3.6,7.2,4.6,A); P(3.4,5,1.8,1,"#fff"); P(6.8,5,1.8,1,"#fff"); P(5.4,8.6,1.2,1.2,"#ffd94d"); break;
+    case "bag": P(4,1.6,4,1.2,B); P(4,1.6,1.1,2.6,B); P(6.9,1.6,1.1,2.6,B); P(2,4.2,8,6.6,A); P(2,4.2,8,1.6,B); C(6,7.6,1.3,"#fff3d6"); break;
     default: C(6,6,4.5,A); C(6,6,2,B);
   }
   g.restore();
@@ -1195,6 +1364,7 @@ function drawRoom() {
     ctx.fillStyle = "rgba(255,253,244,.92)"; ctx.strokeStyle = "#d9c48f"; ctx.lineWidth = 2;
     roundRect(180 - w/2, 258, w, 28, 14); ctx.fill(); ctx.stroke();
     drawIcon("moon", 180 - w/2 + 17, 272, 20);
+    if (save.buffs.sleepCut) drawIcon("mask", 180 + w/2 + 16, 272, 24);
     ctx.fillStyle = "#4a5a7a"; ctx.textAlign = "center";
     ctx.fillText(txt, 180 + 12, 277); ctx.textAlign = "left";
   }
@@ -1235,9 +1405,13 @@ function drawParticles() {
 }
 </script>
 <script>
-/* ============ 미니게임: 간식 ============ */
-const snack = { phase:"cut", lines:[110,180,250], cut:[false,false,false], cutAt:[0,0,0], accuracy:[], knifeX:180, knifeY:380, started:0, feedT:0, ingredient:0 };
-const SNACK_GUIDE = { width: 7, radius: 74 };
+/* ============ 미니게임: 간식 (62·63항) ============ */
+const snack = { phase:"cut", lines:[110,180,250], cut:[false,false,false], cutAt:[0,0,0], accuracy:[],
+  knifeX:180, knifeY:380, plateX:180, plateY:370, plateTX:180, plateTY:370,
+  vertStartY:null, vertCoolUntil:0, started:0, feedT:0, ingredient:0 };
+const SNACK_GUIDE = { width: 3, radius: 28, chevron: 16 };
+function snackOffset() { return { x: snack.plateX - 180, y: snack.plateY - 370 }; }
+function snackBladeTip() { return { x: snack.knifeX, y: snack.knifeY - 26 }; }
 function snackPieceOffset(i) {
   let dx = 0;
   const ease = (t0) => Math.min(1, (performance.now() - t0) / 320);
@@ -1249,22 +1423,46 @@ function startSnack() {
   if (save.stage === "egg" && !save.companion) return toast(t("eggFirst"), "egg");
   hideToast(); companionPopup = null;
   mode = "snack";
-  snack.phase = "cut"; snack.cut = [false,false,false]; snack.accuracy = []; snack.started = performance.now();
+  snack.phase = "cut"; snack.cut = [false,false,false]; snack.cutAt = [0,0,0]; snack.accuracy = [];
+  snack.started = performance.now();
+  snack.knifeX = 180; snack.knifeY = 380;
+  snack.plateX = snack.plateTX = 180; snack.plateY = snack.plateTY = 370;
+  snack.vertStartY = null; snack.vertCoolUntil = 0;
   snack.ingredient = (save.playsByGame.snack || 0) % INGREDIENTS.length;
 }
-function snackCutAt(x) {
+function doSnackCut(best, bestD) {
+  const off = snackOffset();
+  snack.cut[best] = true;
+  snack.cutAt[best] = performance.now();
+  for (let i = 0; i < 7; i++) crumbs.push({ x: snack.lines[best] + off.x, y: 330 + off.y + Math.random()*90,
+    vx: (Math.random()-.5)*3.4, vy: -Math.random()*2.4, life: 1,
+    color: ["#fff3d6","#ffd9a0","#ffb3c1"][i % 3] });
+  snack.accuracy.push(Math.max(0.4, 1 - bestD / 60));
+  SFX.cut(); petBounce = -8; setTimeout(() => petBounce = 0, 160);
+  if (snack.cut.every(Boolean)) { snack.phase = "feed"; toast(t("snackDrag"), "cake"); }
+  return true;
+}
+function snackCutAt(x, y) {
+  const off = snackOffset();
+  const tipY = y == null ? snackBladeTip().y : y;
+  if (tipY < 292 + off.y - 6 || tipY > 448 + off.y + 6) return false;
   let best = -1, bestD = 999;
-  snack.lines.forEach((lx, i) => { if (!snack.cut[i] && Math.abs(x - lx) < bestD) { bestD = Math.abs(x - lx); best = i; } });
-  if (best >= 0 && bestD <= SNACK_GUIDE.radius) {
-    snack.cut[best] = true;
-    snack.cutAt[best] = performance.now();
-    for (let i = 0; i < 7; i++) crumbs.push({ x: snack.lines[best], y: 330 + Math.random()*90,
-      vx: (Math.random()-.5)*3.4, vy: -Math.random()*2.4, life: 1,
-      color: ["#fff3d6","#ffd9a0","#ffb3c1"][i % 3] });
-    snack.accuracy.push(Math.max(0.4, 1 - bestD / 100));
-    SFX.cut(); petBounce = -8; setTimeout(() => petBounce = 0, 160);
-    if (snack.cut.every(Boolean)) { snack.phase = "feed"; toast(t("snackDrag"), "cake"); }
-  }
+  snack.lines.forEach((lx, i) => {
+    const d = Math.abs(x - (lx + off.x));
+    if (!snack.cut[i] && d < bestD) { bestD = d; best = i; }
+  });
+  if (best >= 0 && bestD <= SNACK_GUIDE.radius) return doSnackCut(best, bestD);
+  return false;
+}
+function snackVerticalStroke(x) {
+  const off = snackOffset();
+  let best = -1, bestD = 999;
+  snack.lines.forEach((lx, i) => {
+    const d = Math.abs(x - (lx + off.x));
+    if (!snack.cut[i] && d < bestD) { bestD = d; best = i; }
+  });
+  if (best >= 0) return doSnackCut(best, bestD);
+  return false;
 }
 function snackFeed() {
   if (snack.phase !== "feed") return;
@@ -1273,85 +1471,214 @@ function snackFeed() {
   SFX.munch(); mode = "room";
   completeCare("snack", perf, mastery, "hunger", 2);
 }
+function drawFoodPiece(ing, i) {
+  // 로컬 좌표: x -32..32, y -78..78 (조각 64×156)
+  const base = ing.colors[i];
+  ctx.fillStyle = base;
+  switch (ing.icon) {
+    case "rice": // 삼각 주먹밥 + 김
+      ctx.beginPath(); ctx.moveTo(0,-74); ctx.lineTo(30,70); ctx.lineTo(-30,70); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#3a4a3a"; ctx.fillRect(-13, 18, 26, 52);
+      ctx.fillStyle = "#fff8ea"; ctx.beginPath(); ctx.arc(0,-52,9,0,Math.PI*2); ctx.fill();
+      break;
+    case "pudding": // 사다리꼴 + 캐러멜
+      ctx.beginPath(); ctx.moveTo(-22,-70); ctx.lineTo(22,-70); ctx.lineTo(31,72); ctx.lineTo(-31,72); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#c97b4a"; ctx.beginPath(); ctx.moveTo(-22,-70); ctx.lineTo(22,-70); ctx.lineTo(25,-38); ctx.lineTo(-25,-38); ctx.closePath(); ctx.fill();
+      drawIcon("strawberry", 0, -56, 26);
+      break;
+    case "bread": // 귀퉁이 식빵 + 테두리
+      ctx.fillStyle = "#c97b4a"; roundRect(-31,-76,62,150,20); ctx.fill();
+      ctx.fillStyle = base; roundRect(-24,-68,48,134,14); ctx.fill();
+      ctx.fillStyle = "#e8c39e"; ctx.fillRect(-14,-30,8,8); ctx.fillRect(8,6,8,8); ctx.fillRect(-6,38,8,8);
+      break;
+    case "melon": // 껍질 + 과육 + 씨
+      ctx.fillStyle = "#3d9970"; roundRect(-32,-78,64,156,14); ctx.fill();
+      ctx.fillStyle = base; roundRect(-25,-70,50,140,10); ctx.fill();
+      ctx.fillStyle = "#333";
+      for (const [sx,sy] of [[-12,-40],[10,-18],[-8,8],[12,34],[-14,52]]) { ctx.beginPath(); ctx.ellipse(sx,sy,3,5,0,0,Math.PI*2); ctx.fill(); }
+      break;
+    case "cheese": // 쐐기 + 구멍
+      ctx.beginPath(); ctx.moveTo(-31,72); ctx.lineTo(31,72); ctx.lineTo(31,-30); ctx.lineTo(-31,-74); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "#f2994a";
+      for (const [hx,hy,hr] of [[-12,30,9],[14,52,7],[10,-2,6],[-16,-34,5]]) { ctx.beginPath(); ctx.arc(hx,hy,hr,0,Math.PI*2); ctx.fill(); }
+      break;
+    case "donut": // 링 + 구멍 + 스프링클
+      ctx.fillStyle = "#f2c98a"; ctx.beginPath(); ctx.arc(0,0,62,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = base; ctx.beginPath(); ctx.arc(0,-6,56,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fdf3d8"; ctx.beginPath(); ctx.arc(0,0,17,0,Math.PI*2); ctx.fill();
+      for (const [sx,sy,c] of [[-30,-34,"#fff"],[24,-40,"#56ccf2"],[-38,18,"#ffd94d"],[32,26,"#fff"],[0,-52,"#6fcf97"]]) {
+        ctx.fillStyle = c; ctx.fillRect(sx,sy,9,4);
+      }
+      break;
+    case "macaron": // 2겹 껍질 + 필링
+      ctx.beginPath(); ctx.ellipse(0,-34,31,36,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff3d6"; ctx.fillRect(-30,-6,60,14);
+      ctx.fillStyle = ing.colors[(i+1)%4];
+      ctx.beginPath(); ctx.ellipse(0,36,31,36,0,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff8"; ctx.beginPath(); ctx.ellipse(-12,-48,10,6,-.5,0,Math.PI*2); ctx.fill();
+      break;
+    case "pancake": // 3겹 + 시럽 + 버터
+      for (let k = 0; k < 3; k++) {
+        ctx.fillStyle = k % 2 ? "#e8b878" : base;
+        ctx.beginPath(); ctx.ellipse(0, 44 - k*38, 31, 24, 0, 0, Math.PI*2); ctx.fill();
+      }
+      ctx.fillStyle = "#c97b4a"; ctx.beginPath(); ctx.ellipse(0,-38,27,15,0,0,Math.PI*2); ctx.fill();
+      ctx.fillRect(-24,-38,8,26); ctx.fillRect(14,-38,7,18);
+      ctx.fillStyle = "#ffe6a0"; roundRect(-10,-62,20,15,3); ctx.fill();
+      break;
+    case "chocolate": // 격자 홈
+      roundRect(-31,-76,62,152,8); ctx.fill();
+      ctx.fillStyle = "#5a3a22";
+      ctx.fillRect(-3,-76,6,152); ctx.fillRect(-31,-28,62,6); ctx.fillRect(-31,22,62,6);
+      ctx.fillStyle = "#a8744a";
+      ctx.fillRect(-24,-66,16,30); ctx.fillRect(8,-16,16,30); ctx.fillRect(-24,34,16,30);
+      break;
+    default: // 딸기 케이크: 층 단면 + 크림 + 딸기
+      roundRect(-32,-78,64,156,12); ctx.fill();
+      ctx.fillStyle = "#fff8ea"; ctx.fillRect(-32,-34,64,16); ctx.fillRect(-32,16,64,16);
+      ctx.fillStyle = "#fff"; roundRect(-32,-78,64,26,12); ctx.fill();
+      drawIcon("strawberry", 0, -58, 30);
+  }
+}
 function drawSnack() {
+  // 접시가 손가락을 따라온다 (62항): 매 프레임 목표점으로 수렴
+  snack.plateX += (snack.plateTX - snack.plateX) * 0.35;
+  snack.plateY += (snack.plateTY - snack.plateY) * 0.35;
+  const off = snackOffset();
+  // 체크 식탁보 배경 (63항 장식)
   ctx.fillStyle = "#fdf3d8"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#8a7355"; ctx.font = "bold 19px sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "#f7e3ba";
+  for (let gy = 0; gy < H; gy += 44) for (let gx = (Math.floor(gy/44)%2)*22; gx < W; gx += 44) ctx.fillRect(gx, gy, 22, 22);
+  // 액자·화분 소품
+  ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 3;
+  roundRect(24, 186, 52, 44, 6); ctx.fill(); ctx.stroke();
+  drawIcon("heart", 50, 208, 26);
+  drawIcon("plant", 316, 208, 36);
+  ctx.fillStyle = "#8a7355"; ctx.textAlign = "center";
   fitText(snack.phase === "cut" ? t("snackCut", { ingredient: INGREDIENT_NAMES[LANG][snack.ingredient] }) : t("snackFeed"), 180, 150, 332, 19);
   ctx.textAlign = "left";
-  // 도마
-  ctx.fillStyle = "#e8cfa0"; roundRect(24, 272, 312, 196, 18); ctx.fill();
-  ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 3; ctx.stroke();
-  // 케이크 조각 (절단 시 좌우로 갈라지는 연출 41항)
-  const bounds = [40, 110, 180, 250, 320];
   const ing = INGREDIENTS[snack.ingredient];
-  const colors = ing.colors;
+  ctx.save();
+  ctx.translate(off.x, off.y);
+  // 냅킨 + 도일리 + 접시(음식별 테두리)
+  ctx.fillStyle = "#bfe7f7"; roundRect(16, 286, 70, 52, 8); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(180, 376, 158, 104, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = ing.rim || "#e8cfa0"; ctx.beginPath(); ctx.ellipse(180, 372, 150, 98, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#fffdf4"; ctx.beginPath(); ctx.ellipse(180, 372, 138, 88, 0, 0, Math.PI*2); ctx.fill();
+  // 포크 소품
+  ctx.strokeStyle = "#b8c4cc"; ctx.lineWidth = 5; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(322, 330); ctx.lineTo(322, 420); ctx.stroke();
+  ctx.lineWidth = 3;
+  for (const fx of [314, 322, 330]) { ctx.beginPath(); ctx.moveTo(fx, 300); ctx.lineTo(fx, 332); ctx.stroke(); }
+  // 음식 조각 4열 (고유 실루엣 63항)
+  const bounds = [40, 110, 180, 250, 320];
   for (let i = 0; i < 4; i++) {
     const dx = snackPieceOffset(i);
     ctx.save();
     ctx.translate(bounds[i] + 35 + dx, 370);
     ctx.rotate(dx * 0.004);
-    ctx.fillStyle = colors[i];
-    roundRect(-32, -78, 64, 156, 12); ctx.fill();
-    ctx.fillStyle = "#fff8";
-    roundRect(-32, -78, 64, 38, 12); ctx.fill();
-    // 잘린 단면 띠
-    ctx.fillStyle = "#fffdf4";
-    if (i > 0 && snack.cut[i-1]) ctx.fillRect(-34, -74, 4, 148);
-    if (i < 3 && snack.cut[i]) ctx.fillRect(30, -74, 4, 148);
-    drawIcon(ing.icon, 0, -44, 38);
+    ctx.beginPath(); ctx.rect(-35, -82, 70, 164); ctx.clip();
+    drawFoodPiece(ing, i);
+    ctx.restore();
+    // 잘린 단면 띠 (크림·과육)
+    ctx.save();
+    ctx.translate(bounds[i] + 35 + dx, 370);
+    if (i > 0 && snack.cut[i-1]) { ctx.fillStyle = "#fff3d6"; ctx.fillRect(-36, -74, 4, 148); }
+    if (i < 3 && snack.cut[i]) { ctx.fillStyle = "#fff3d6"; ctx.fillRect(32, -74, 4, 148); }
     ctx.restore();
   }
-  // 가이드 점선 + 방향 화살표 (42항)
-  snack.lines.forEach((lx, i) => {
-    if (snack.cut[i]) return;
-    ctx.lineCap = "round";
-    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = SNACK_GUIDE.width + 4; ctx.setLineDash([14,10]);
-    ctx.beginPath(); ctx.moveTo(lx, 282); ctx.lineTo(lx, 458); ctx.stroke();
-    ctx.strokeStyle = "#e53935"; ctx.lineWidth = SNACK_GUIDE.width;
-    ctx.beginPath(); ctx.moveTo(lx, 282); ctx.lineTo(lx, 458); ctx.stroke();
-    ctx.setLineDash([]);
-    for (let k = 0; k < 3; k++) {
-      const ay = 300 + ((performance.now()/1100 + k/3) % 1) * 140;
-      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 9; ctx.beginPath();
-      ctx.moveTo(lx - 13, ay - 9); ctx.lineTo(lx, ay + 5); ctx.lineTo(lx + 13, ay - 9); ctx.stroke();
-      ctx.strokeStyle = "#e53935"; ctx.lineWidth = 6; ctx.beginPath();
-      ctx.moveTo(lx - 13, ay - 9); ctx.lineTo(lx, ay + 5); ctx.lineTo(lx + 13, ay - 9); ctx.stroke();
+  // 따뜻한 음식 김
+  if (ing.warm) {
+    ctx.strokeStyle = "rgba(180,200,210,.75)"; ctx.lineWidth = 4; ctx.lineCap = "round";
+    for (const sx of [120, 180, 240]) {
+      const ph = performance.now()/600 + sx;
+      ctx.beginPath();
+      ctx.moveTo(sx, 282);
+      ctx.quadraticCurveTo(sx + Math.sin(ph)*8, 262, sx, 242);
+      ctx.stroke();
     }
+  }
+  // 가이드: 음식 위·아래만 점선, 음식 구간은 옅은 보조선, 체브론 1개/선 (63항)
+  snack.lines.forEach((lx, i) => {
+    if (snack.cut[i] || snack.phase !== "cut") return;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(229,57,53,.22)"; ctx.lineWidth = 1; ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(lx, 312); ctx.lineTo(lx, 448); ctx.stroke();
+    for (const [y1, y2] of [[282, 312], [448, 462]]) {
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.setLineDash([6,10]);
+      ctx.beginPath(); ctx.moveTo(lx, y1); ctx.lineTo(lx, y2); ctx.stroke();
+      ctx.strokeStyle = "#e53935"; ctx.lineWidth = SNACK_GUIDE.width;
+      ctx.beginPath(); ctx.moveTo(lx, y1); ctx.lineTo(lx, y2); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    const ay = 300 + Math.sin(performance.now()/1400*Math.PI*2) * 3;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4; ctx.beginPath();
+    ctx.moveTo(lx - 8, ay - 4.5); ctx.lineTo(lx, ay + 4.5); ctx.lineTo(lx + 8, ay - 4.5); ctx.stroke();
+    ctx.strokeStyle = "#e53935"; ctx.lineWidth = 2.5; ctx.beginPath();
+    ctx.moveTo(lx - 8, ay - 4.5); ctx.lineTo(lx, ay + 4.5); ctx.lineTo(lx + 8, ay - 4.5); ctx.stroke();
   });
-  // 파스텔 빵칼: 포인터를 실시간 추적, 손가락에 가리지 않게 오프셋 (41항)
+  ctx.restore();
+  // 파스텔 빵칼: 날끝이 터치점 바로 위 (62항)
   if (snack.phase === "cut") {
-    ctx.save(); ctx.translate(snack.knifeX + 24, snack.knifeY - 96); ctx.rotate(-0.5);
+    const tip = snackBladeTip();
+    ctx.save(); ctx.translate(tip.x, tip.y); ctx.rotate(-0.45);
     ctx.fillStyle = "#ffd6e8"; ctx.strokeStyle = "#e87ab0"; ctx.lineWidth = 3;
-    roundRect(-8, -58, 20, 62, 10); ctx.fill(); ctx.stroke();
+    roundRect(-8, 0, 16, 54, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#a8e6ff";
-    for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(12, -46 + i * 14, 6, 0, Math.PI*2); ctx.fill(); }
-    ctx.fillStyle = "#ffb3d1"; roundRect(-10, 2, 24, 34, 11); ctx.fill(); ctx.stroke();
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(8, 12 + i * 15, 5, 0, Math.PI*2); ctx.fill(); }
+    ctx.fillStyle = "#ffb3d1"; roundRect(-9, 52, 18, 32, 9); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
-  drawPet(180, 545, 0.85, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
+  drawPet(180, 560, 0.85, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
 }
 
-/* ============ 미니게임: 목욕 ============ */
-const bath = { bubbles: [], started: 0, rinsed: false, cursor:{x:180,y:380}, pattern:0, kb:false };
+/* ============ 미니게임: 목욕 (64항 3층 거품) ============ */
+const bath = { bubbles: [], foam: [], pops: [], droplets: [], trails: [], started: 0, rinsed: false,
+  cursor:{x:180,y:372}, pattern:0, kb:false, totalArea:1 };
 function startBath() {
   if (save.stage === "egg" && !save.companion) return toast(t("eggFirst"), "egg");
   hideToast(); companionPopup = null;
   mode = "bath"; bath.started = performance.now(); bath.rinsed = false; bath.kb = false;
   bath.pattern = (save.playsByGame.bath || 0) % 3;
-  bath.bubbles = [];
-  const count = [90, 60, 130][bath.pattern];
-  const sizeMul = [1, 1.5, 0.7][bath.pattern];
+  bath.bubbles = []; bath.pops = []; bath.droplets = []; bath.trails = [];
+  const count = [240, 200, 300][bath.pattern];
   for (let i = 0; i < count; i++) {
     const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random());
-    bath.bubbles.push({ x: 180 + Math.cos(a) * r * 78, y: 392 + Math.sin(a) * r * 70, r: (9 + Math.random() * 13) * sizeMul, alive: true });
+    const u = Math.random();
+    const rad = u < 0.15 ? 18 + Math.random()*8 : u < 0.6 ? 10 + Math.random()*7 : 4 + Math.random()*5;
+    bath.bubbles.push({ x: 180 + Math.cos(a) * r * 75, y: 372 + Math.sin(a) * r * 80,
+      r: rad, alive: true, c: i % 3 });
+  }
+  bath.totalArea = bath.bubbles.reduce((a, b) => a + b.r * b.r, 0) || 1;
+  bath.foam = [];
+  for (let i = 0; i < 10; i++) {
+    const a = i / 10 * Math.PI * 2;
+    bath.foam.push({ x: 180 + Math.cos(a) * 52, y: 372 + Math.sin(a) * 58, r: 34 + (i % 3) * 8 });
   }
 }
-function bathCoverage() { return 1 - bath.bubbles.filter(b => b.alive).length / bath.bubbles.length; }
+function bathCoverage() { // 면적(r²) 가중 진행도
+  if (!bath.bubbles.length) return 0;
+  const alive = bath.bubbles.reduce((a, b) => a + (b.alive ? b.r * b.r : 0), 0);
+  return 1 - alive / bath.totalArea;
+}
+function bathFoamCoverage() { // 시작 시 펫 bbox를 거품이 덮는 비율
+  const alive = bath.bubbles.reduce((a, b) => a + (b.alive ? b.r * b.r : 0), 0);
+  return Math.min(1, alive / (150 * 160) * 1.6);
+}
 function bathRub(x, y) {
-  let hit = false;
-  for (const b of bath.bubbles) if (b.alive && Math.hypot(b.x-x, b.y-y) < b.r + 16) { b.alive = false; hit = true; }
-  if (hit) { SFX.rub(); if (Math.random() < 0.4) SFX.bubble(); }
-  if (!bath.rinsed && bath.bubbles.length && bathCoverage() >= 1) {
+  const cand = bath.bubbles.filter(b => b.alive && Math.hypot(b.x-x, b.y-y) < b.r + 26)
+    .sort((a, b) => b.r - a.r).slice(0, 3);
+  for (const b of cand) {
+    b.alive = false;
+    bath.pops.push({ x: b.x, y: b.y, r: b.r, life: 1 });
+    for (let i = 0; i < 3; i++) bath.droplets.push({ x: b.x, y: b.y,
+      vx: (Math.random()-.5)*3, vy: -Math.random()*2.5, life: 1 });
+  }
+  if (cand.length) {
+    bath.trails.push({ x, y, life: 1 });
+    SFX.rub(); if (Math.random() < 0.5) SFX.bubble();
+  }
+  if (!bath.rinsed && bath.bubbles.length && bathCoverage() >= 0.95) {
     bath.rinsed = true; burst(); SFX.splash();
     setTimeout(() => { if (mode === "bath") bathRinse(); }, 400);
   }
@@ -1360,42 +1687,122 @@ function bathRinse() {
   const cov = bathCoverage();
   if (cov < 0.7) return toast(t("bathNeed", { pct: Math.round(cov*100) }), "bubble");
   const secs = (performance.now() - bath.started) / 1000;
+  let mastery = secs <= 10;
+  if (save.buffs.bathPerfect) { mastery = true; save.buffs.bathPerfect = 0; }
   SFX.splash(); mode = "room";
-  completeCare("bath", cov, secs <= 10, "clean", GAUGE_SPEC.clean.care);
+  completeCare("bath", Math.max(cov, 0.95), mastery, "clean", GAUGE_SPEC.clean.care);
 }
 function drawBath() {
   ctx.fillStyle = "#dff3fb"; ctx.fillRect(0,0,W,H);
-  ctx.fillStyle = "#4a7a96"; ctx.font = "bold 19px sans-serif"; ctx.textAlign = "center";
-  fitText(t("bathTitle", { pct: Math.round(bathCoverage()*100) }), 180, 150, 332, 19);
-  ctx.font = "14px sans-serif"; fitText(t("bathHint"), 180, 176, 332, 14, "normal");
+  ctx.fillStyle = "#cdeffb";
+  for (let gy = 0; gy < H; gy += 44) for (let gx = (Math.floor(gy/44)%2)*22; gx < W; gx += 44) ctx.fillRect(gx, gy, 22, 22);
+  ctx.fillStyle = "#4a7a96"; ctx.textAlign = "center";
+  fitText(t("bathTitle", { pct: Math.round(bathCoverage()*100) }), 180, 140, 332, 19);
+  fitText(t("bathHint"), 180, 166, 332, 14, "normal");
   ctx.textAlign = "left";
-  drawPet(180, 392, 1.3, { happy: bathCoverage() > 0.5 });
-  for (const b of bath.bubbles) if (b.alive) {
-    ctx.fillStyle = ["#ffffffd9","#ffe3f2d9","#e3f2ffd9"][bath.pattern]; ctx.strokeStyle = ["#a8d8f0","#f0a8d8","#a8c8f0"][bath.pattern]; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(b.x - b.r*0.3, b.y - b.r*0.3, b.r*0.28, 0, Math.PI*2); ctx.fill();
+  drawPet(180, 372, 1.3, { happy: bathCoverage() > 0.5 });
+  const cov = bathCoverage();
+  const cols = [["#ffffff","#ffe3f2","#e3f2ff"],["#fff8ea","#ffffff","#ffe6a0"],["#ffe3f2","#e3f2ff","#e6f7ee"]][bath.pattern];
+  const strokes = ["#a8d8f0","#f0a8d8","#a8c8f0"];
+  // ① 몸 거품 덩어리 (커버리지 70%까지 유지 후 감소)
+  const foamScale = cov < 0.7 ? 1 : Math.max(0, 1 - (cov - 0.7) / 0.3);
+  if (foamScale > 0) {
+    ctx.globalAlpha = 0.92 * foamScale;
+    for (const f of bath.foam) {
+      ctx.fillStyle = cols[0];
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (0.5 + foamScale * 0.5), 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
-  // 욕조
+  // ② 거품 알갱이
+  for (const b of bath.bubbles) if (b.alive) {
+    ctx.globalAlpha = 0.88;
+    ctx.fillStyle = cols[b.c]; ctx.strokeStyle = strokes[b.c]; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(b.x - b.r*0.32, b.y - b.r*0.32, Math.max(1.6, b.r*0.26), 0, Math.PI*2); ctx.fill();
+  }
+  // ③ 광택 점 + 떠다니는 반짝임
+  ctx.fillStyle = "#ffffff";
+  bath.bubbles.forEach((b, i) => {
+    if (b.alive && i % 7 === 0) ctx.fillRect(b.x + b.r*0.3, b.y - b.r*0.5, 3, 3);
+  });
+  for (let i = 0; i < 6; i++) {
+    const sx = 70 + ((i * 47 + performance.now()/90) % 220);
+    const sy = 250 + ((i * 61 + performance.now()/130) % 190);
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(performance.now()/300 + i);
+    drawIcon("spark", sx, sy, 16);
+  }
+  ctx.globalAlpha = 1;
+  if (cov >= 0.7) for (let i = 0; i < 6; i++)
+    drawIcon("spark", 110 + i * 28, 300 + Math.sin(performance.now()/240 + i) * 8, 20);
+  // 팝 애니메이션·물방울·라더 트레일
+  bath.trails = bath.trails.filter(tr => tr.life > 0);
+  for (const tr of bath.trails) {
+    tr.life -= 0.055;
+    ctx.globalAlpha = Math.max(0, tr.life) * 0.5;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.ellipse(tr.x, tr.y, 17, 10, 0, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  bath.pops = bath.pops.filter(p => p.life > 0);
+  for (const p of bath.pops) {
+    p.life -= 0.09;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.strokeStyle = "#a8d8f0"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1.35 - p.life * 0.35), 0, Math.PI*2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  bath.droplets = bath.droplets.filter(d => d.life > 0);
+  for (const d of bath.droplets) {
+    d.x += d.vx; d.y += d.vy; d.vy += 0.25; d.life -= 0.05;
+    ctx.globalAlpha = Math.max(0, d.life); ctx.fillStyle = "#7ac8e8";
+    ctx.beginPath(); ctx.arc(d.x, d.y, 3.4, 0, Math.PI*2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  // 욕조 (20px 위로)
   ctx.fillStyle = "#fff"; ctx.strokeStyle = "#a8c8dc"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.ellipse(180, 486, 128, 52, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
-  roundRect(48, 452, 264, 26, 13); ctx.fill(); ctx.stroke();
-  drawIcon("duck", 292, 450, 34);
-  // 키보드 커서 (58항: 키보드 조작 중일 때만 표시, 터치 기기엔 붉은 링 없음)
+  ctx.beginPath(); ctx.ellipse(180, 466, 140, 52, 0, 0, Math.PI); ctx.fill(); ctx.stroke();
+  roundRect(36, 432, 288, 26, 13); ctx.fill(); ctx.stroke();
+  drawIcon("duck", 300, 430, 34);
   if (bath.kb) {
     ctx.strokeStyle = "#e76f51"; ctx.lineWidth = 2.5;
     ctx.beginPath(); ctx.arc(bath.cursor.x, bath.cursor.y, 18, 0, Math.PI*2); ctx.stroke();
   }
 }
 
-/* ============ 미니게임: 산책 ============ */
-const walk = { t:0, dur:20, y:0, vy:0, obstacles:[], hits:0, speed:3.2, scroll:0, done:false, bg:0, tapHint:false, tapHintUntil:0 };
+/* ============ 미니게임: 산책 (65항 3층 패럴랙스·세트피스) ============ */
+const walk = { t:0, dur:20, y:0, vy:0, obstacles:[], items:[], hits:0, speed:3.2, scroll:0, done:false, bg:0,
+  tapHint:false, tapHintUntil:0, noObstacle:false, charmUsed:false, collectCoins:0 };
+const WALK_SETPIECES = [
+  { at: 1150, type: "pond" }, { at: 2350, type: "flowerbed" }, { at: 3500, type: "lamps" },
+];
+function walkSetpieceAt(scroll) {
+  return WALK_SETPIECES.find(sp => scroll >= sp.at - 360 && scroll <= sp.at + 360) || null;
+}
+function walkPropTypes() {
+  return ["hill","mountain","village","tree","fence","lamp","bench","bush","flower","grass","stone","puddle","butterfly"];
+}
 function startWalk() {
   if (save.stage === "egg" && !save.companion) return toast(t("eggFirst"), "egg");
   hideToast(); companionPopup = null;
-  mode = "walk"; walk.tapHint = true; walk.tapHintUntil = performance.now() + 3500; walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0; walk.hits = 0; walk.done = false; walk.scroll = 0; walk.lastStep = 0;
-  walk.obstacles = [{ x: 420, hit:false }];
-  walk.spawnT = 0; walk.hidden = null; walk.hiddenGot = false;
-  if (Math.random() < 0.18) walk.hidden = { x: 900 + Math.random() * 1400, got:false };
+  mode = "walk"; walk.tapHint = true; walk.tapHintUntil = performance.now() + 3500;
+  walk.bg = (save.playsByGame.walk || 0) % 3; walk.slowUntil = 0; walk.t = 0; walk.y = 0; walk.vy = 0;
+  walk.hits = 0; walk.done = false; walk.scroll = 0; walk.lastStep = 0; walk.collectCoins = 0;
+  walk.charmUsed = save.buffs.walkCharm > 0;
+  walk.noObstacle = walk.charmUsed;
+  if (walk.charmUsed) save.buffs.walkCharm = 0;
+  walk.obstacles = walk.noObstacle ? [] : [{ x: 420, hit:false, type:"stump" }];
+  walk.spawnT = 0; walk.spawnCount = 0; walk.hidden = null; walk.hiddenGot = false;
+  if (walk.charmUsed || Math.random() < 0.18) walk.hidden = { x: 900 + Math.random() * 1400, got:false };
+  walk.items = [
+    { type:"flower", x: 750, y: 452, got:false, coins:5 },
+    { type:"butterfly", x: 1650, y: 392, got:false, coins:10 },
+    { type:"flower", x: 2600, y: 452, got:false, coins:5 },
+  ];
+  if (Math.random() < 0.5) walk.items.push({ type:"coin", x: 2050, y: 440, got:false, coins:3 });
+  persist(); updateHUD();
 }
 function walkJump() {
   if (walk.y === 0) { walk.vy = -13.5; walk.tapHint = false; SFX.jump(); }
@@ -1405,13 +1812,15 @@ function updateWalk(dt) {
   walk.t += dt; walk.scroll += sp;
   if (walk.y === 0 && walk.scroll - (walk.lastStep || 0) >= 40) {
     walk.lastStep = walk.scroll; SFX.step();
+    sparkles.push({ x: 84, y: 468, vx: -1.2, vy: -0.6, life: 0.5, color: "#d9c48f" });
   }
   walk.vy += 0.65; walk.y = Math.min(0, walk.y + walk.vy);
   if (walk.y === 0) walk.vy = 0;
   walk.spawnT += dt;
-  if (walk.t < 18 && walk.spawnT >= 1.55) {
-    walk.spawnT = 0;
-    walk.obstacles.push({ x: 400 + Math.random() * 60, hit:false });
+  if (!walk.noObstacle && walk.t < 18 && walk.spawnT >= 2.2 && walk.obstacles.length < 8) {
+    walk.spawnT = 0; walk.spawnCount += 1;
+    walk.obstacles.push({ x: 400 + Math.random() * 60, hit:false,
+      type: ["stump","rock","puddle"][walk.spawnCount % 3] });
   }
   for (const o of walk.obstacles) {
     o.x -= sp;
@@ -1426,41 +1835,167 @@ function updateWalk(dt) {
       toast("+20", "clover");
     }
   }
+  for (const it of walk.items) {
+    if (it.got) continue;
+    it.x -= sp;
+    const nearX = it.x > 66 && it.x < 118;
+    const nearY = it.type === "butterfly" ? walk.y < -30 : walk.y > -46;
+    if (nearX && nearY) {
+      it.got = true; walk.collectCoins += it.coins;
+      save.coins += it.coins; burst(); SFX.coin();
+      toast("+" + it.coins, it.type === "coin" ? "coin" : it.type === "butterfly" ? "spark" : "sakura");
+      persist(); updateHUD();
+    }
+  }
   if (walk.t >= walk.dur && !walk.done) {
     walk.done = true; mode = "room";
     const perf = Math.max(0.3, 1 - walk.hits * 0.18);
     completeCare("walk", perf, walk.hits === 0, "mood", walk.hits === 0 ? 2 : GAUGE_SPEC.mood.care);
-    if (walk.hiddenGot) { save.coins += 20; persist(); updateHUD(); toast("+20", "clover"); }
+    if (walk.hiddenGot || walk.charmUsed) { save.coins += 20; persist(); updateHUD(); toast("+20", "clover"); }
+  }
+}
+function drawWalkObstacle(o) {
+  if (o.type === "rock") {
+    ctx.fillStyle = "#9aa5ad"; ctx.strokeStyle = "#6a757d"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(o.x + 14, 452, 20, 17, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#c3ccd2"; ctx.beginPath(); ctx.ellipse(o.x + 7, 443, 8, 6, -.4, 0, Math.PI*2); ctx.fill();
+  } else if (o.type === "puddle") {
+    ctx.fillStyle = "#7ac8e8"; ctx.strokeStyle = "#4a9ac4"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(o.x + 16, 464, 26, 9, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#dff3fb"; ctx.beginPath(); ctx.ellipse(o.x + 8, 461, 9, 3, 0, 0, Math.PI*2); ctx.fill();
+  } else {
+    ctx.fillStyle = "#8a5a3a"; ctx.strokeStyle = "#6a4026"; ctx.lineWidth = 3;
+    roundRect(o.x, 428, 26, 42, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#e8cfa0"; ctx.beginPath(); ctx.ellipse(o.x + 13, 430, 13, 6, 0, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#c9a86a"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(o.x + 13, 430, 7, 3, 0, 0, Math.PI*2); ctx.stroke();
   }
 }
 function drawWalk() {
   const sky = ["#cdeffd", "#ffd9b3", "#2e3a5f"][walk.bg];
   const ground = ["#a7e8a0", "#c9d18a", "#4a6a58"][walk.bg];
+  const far = ["#8fd0b8", "#e8a87a", "#3d4a75"][walk.bg];
+  const mid = ["#5da85d", "#a87a4a", "#2e4a3a"][walk.bg];
   ctx.fillStyle = sky; ctx.fillRect(0,0,W,H);
   ctx.fillStyle = walk.bg === 2 ? "#ffeeb0" : "#ffd94d";
   ctx.beginPath(); ctx.arc(308, 120, walk.bg === 1 ? 34 : 26, 0, Math.PI*2); ctx.fill();
   if (walk.bg === 2) { ctx.fillStyle = "#fff"; for (let i = 0; i < 24; i++) ctx.fillRect((i * 67) % 360, 90 + (i * 41) % 200, 3, 3); }
-  ctx.fillStyle = "#ffffffcc";
+  ctx.fillStyle = "rgba(255,255,255,.8)";
   for (let i = 0; i < 4; i++) {
-    const cx = ((i * 130 - walk.scroll * 0.3) % 480 + 480) % 480 - 60;
+    const cx = ((i * 130 - walk.scroll * 0.15) % 480 + 480) % 480 - 60;
     ctx.beginPath(); ctx.ellipse(cx, 150 + (i%2)*46, 36, 15, 0, 0, Math.PI*2); ctx.fill();
   }
+  // 원경 0.15: 산·언덕·마을 실루엣
+  ctx.fillStyle = far;
+  for (let i = 0; i < 4; i++) {
+    const mx = ((i * 170 - walk.scroll * 0.15) % 680 + 680) % 680 - 120;
+    ctx.beginPath(); ctx.moveTo(mx, 470); ctx.lineTo(mx + 85, 300 + (i % 2) * 40); ctx.lineTo(mx + 170, 470); ctx.closePath(); ctx.fill();
+  }
+  ctx.globalAlpha = .65;
+  for (let i = 0; i < 5; i++) {
+    const hx = ((i * 110 - walk.scroll * 0.15) % 550 + 550) % 550 - 60;
+    ctx.fillRect(hx, 430, 34, 40);
+    ctx.beginPath(); ctx.moveTo(hx - 4, 432); ctx.lineTo(hx + 17, 410); ctx.lineTo(hx + 38, 432); ctx.closePath(); ctx.fill();
+    if (walk.bg === 2) { ctx.fillStyle = "#ffeeb0"; ctx.fillRect(hx + 8, 444, 7, 8); ctx.fillRect(hx + 20, 444, 7, 8); ctx.fillStyle = far; }
+  }
+  ctx.globalAlpha = 1;
   ctx.fillStyle = ground; ctx.fillRect(0, 470, W, 230);
-  ctx.fillStyle = "#8fd884"; ctx.fillRect(0, 470, W, 14);
-  ctx.fillStyle = "#7a5c3e";
-  for (const o of walk.obstacles) {
-    ctx.fillRect(o.x, 428, 16, 44);
-    ctx.fillStyle = "#5da85d"; ctx.beginPath(); ctx.arc(o.x+8, 416, 24, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = "#7a5c3e";
+  ctx.fillStyle = walk.bg === 2 ? "#5a7a66" : "#8fd884"; ctx.fillRect(0, 470, W, 14);
+  // 중경 0.45: 나무·울타리·가로등·벤치·덤불 (결정적 반복)
+  for (let i = 0; i < 6; i++) {
+    const px = ((i * 150 - walk.scroll * 0.45) % 900 + 900) % 900 - 90;
+    const kind = i % 5;
+    if (kind === 0) { // 나무
+      ctx.fillStyle = "#6a4a2e"; ctx.fillRect(px, 396, 12, 74);
+      ctx.fillStyle = mid; ctx.beginPath(); ctx.arc(px + 6, 376, 34, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px - 18, 396, 22, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + 30, 396, 22, 0, Math.PI*2); ctx.fill();
+    } else if (kind === 1) { // 울타리
+      ctx.fillStyle = "#c9a86a";
+      for (let k = 0; k < 4; k++) ctx.fillRect(px + k * 22, 428, 7, 42);
+      ctx.fillRect(px - 4, 440, 88, 6); ctx.fillRect(px - 4, 456, 88, 6);
+    } else if (kind === 2) { // 가로등
+      ctx.fillStyle = "#4a5a6a"; ctx.fillRect(px, 386, 6, 84);
+      ctx.fillStyle = walk.bg === 2 ? "#ffeeb0" : "#fff3d6";
+      ctx.beginPath(); ctx.arc(px + 3, 378, 12, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = "#4a5a6a"; ctx.lineWidth = 3; ctx.stroke();
+    } else if (kind === 3) { // 벤치
+      ctx.fillStyle = "#a8744a"; ctx.fillRect(px, 438, 64, 8); ctx.fillRect(px, 420, 64, 7);
+      ctx.fillStyle = "#6a4a2e"; ctx.fillRect(px + 6, 446, 7, 24); ctx.fillRect(px + 51, 446, 7, 24);
+    } else { // 덤불
+      ctx.fillStyle = mid;
+      ctx.beginPath(); ctx.arc(px + 16, 452, 20, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + 42, 456, 16, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#ff9fb2"; ctx.fillRect(px + 10, 440, 5, 5); ctx.fillRect(px + 36, 446, 5, 5);
+    }
+  }
+  // 세트피스
+  for (const sp of WALK_SETPIECES) {
+    const sx = sp.at - walk.scroll;
+    if (sx < -260 || sx > 620) continue;
+    if (sp.type === "pond") {
+      ctx.fillStyle = "#7ac8e8"; ctx.beginPath(); ctx.ellipse(sx, 492, 130, 30, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#c9a86a";
+      for (let k = 0; k < 5; k++) { ctx.beginPath(); ctx.ellipse(sx - 80 + k * 40, 484 - Math.sin(k/4*Math.PI)*12, 20, 8, 0, 0, Math.PI*2); ctx.fill(); }
+      drawIcon("duck", sx + 70, 478, 30);
+    } else if (sp.type === "flowerbed") {
+      for (let k = 0; k < 14; k++) {
+        const fx = sx - 110 + k * 17, fy = 486 + (k % 3) * 14;
+        drawIcon(k % 3 === 0 ? "sakura" : k % 3 === 1 ? "star" : "heart", fx, fy, 20);
+      }
+      ctx.fillStyle = "#a8744a"; ctx.fillRect(sx + 60, 438, 64, 8); ctx.fillRect(sx + 60, 420, 64, 7);
+      ctx.fillStyle = "#6a4a2e"; ctx.fillRect(sx + 66, 446, 7, 24); ctx.fillRect(sx + 111, 446, 7, 24);
+    } else {
+      for (let k = 0; k < 3; k++) {
+        const lx = sx - 90 + k * 90;
+        ctx.fillStyle = "#4a5a6a"; ctx.fillRect(lx, 376, 7, 94);
+        ctx.fillStyle = "#ffeeb0"; ctx.beginPath(); ctx.arc(lx + 3, 366, 15, 0, Math.PI*2); ctx.fill();
+        ctx.globalAlpha = .25; ctx.beginPath(); ctx.arc(lx + 3, 366, 30, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
+      }
+    }
+  }
+  // 근경 1.0: 꽃·풀·돌·웅덩이
+  for (let i = 0; i < 9; i++) {
+    const px = ((i * 97 - walk.scroll) % 873 + 873) % 873 - 60;
+    const kind = i % 4;
+    if (kind === 0) drawIcon(["sakura","star","heart"][i % 3], px, 512 + (i % 3) * 26, 20);
+    else if (kind === 1) {
+      ctx.strokeStyle = mid; ctx.lineWidth = 3; ctx.lineCap = "round";
+      for (const dx of [-7, 0, 7]) { ctx.beginPath(); ctx.moveTo(px + dx, 540); ctx.lineTo(px + dx * 1.6, 518); ctx.stroke(); }
+    } else if (kind === 2) {
+      ctx.fillStyle = "#b8c0c6"; ctx.beginPath(); ctx.ellipse(px, 560, 15, 9, 0, 0, Math.PI*2); ctx.fill();
+    } else {
+      ctx.fillStyle = "rgba(122,200,232,.7)"; ctx.beginPath(); ctx.ellipse(px, 592, 26, 8, 0, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  // 나비·꽃잎/별 파티클
+  const bx = 240 + Math.sin(performance.now()/700) * 70, by = 330 + Math.sin(performance.now()/260) * 16;
+  const flap = Math.abs(Math.sin(performance.now()/90)) * 10;
+  ctx.fillStyle = "#ff9fb2";
+  ctx.beginPath(); ctx.ellipse(bx - 8, by, 6 + flap * .4, 10, -.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(bx + 8, by, 6 + flap * .4, 10, .5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = "#4a3b28"; ctx.fillRect(bx - 2, by - 9, 4, 18);
+  for (let i = 0; i < 10; i++) {
+    const px = ((i * 83 - walk.scroll * 0.8 + performance.now()/40) % 420 + 420) % 420 - 30;
+    const py = 240 + ((i * 57 + performance.now()/28) % 240);
+    ctx.fillStyle = walk.bg === 2 ? "#ffeeb0" : "#ffc9d6";
+    ctx.globalAlpha = .8; ctx.fillRect(px, py, 5, 4); ctx.globalAlpha = 1;
+  }
+  for (const o of walk.obstacles) drawWalkObstacle(o);
+  for (const it of walk.items) {
+    if (it.got) continue;
+    if (it.type === "flower") drawIcon("sakura", it.x, it.y, 30);
+    else if (it.type === "coin") drawIcon("coin", it.x, it.y + Math.sin(performance.now()/200)*4, 28);
+    else drawIcon("spark", it.x, it.y + Math.sin(performance.now()/180)*7, 32);
   }
   if (walk.hidden && !walk.hidden.got) {
     drawIcon("clover", walk.hidden.x, 400 + Math.sin(performance.now()/200)*6, 38);
   }
   drawPet(92, 440 + walk.y, 0.58, { happy: walk.y < -20 });
-  ctx.fillStyle = "#4a7a96"; ctx.font = "bold 18px sans-serif"; ctx.textAlign = "center";
+  ctx.fillStyle = "#4a7a96"; ctx.textAlign = "center";
   fitText(t("walkTitle", { sec: Math.max(0, Math.ceil(walk.dur - walk.t)) }), 180, 150, 332, 18);
   ctx.textAlign = "left";
-  if (walk.tapHint && performance.now() < walk.tapHintUntil) { // 터치 점프 힌트 (38항)
+  if (walk.tapHint && performance.now() < walk.tapHintUntil) {
     const bob = Math.sin(performance.now()/180) * 7;
     ctx.font = "bold 23px sans-serif";
     const w = ctx.measureText(t("walkTap")).width + 64;
@@ -1472,7 +2007,6 @@ function drawWalk() {
     ctx.textAlign = "left";
   }
 }
-
 
 /* ============ 도감/보관함 + 교체 팝업 (39항) ============ */
 const POPUP_PLAY = { x: 58, y: 552, w: 172, h: 42 };
@@ -1562,8 +2096,15 @@ function dexTap(x, y) {
   mode = "room";
 }
 
-/* ============ 꾸미기 ============ */
-const DECO_TABS = ["furniture", "costume", "theme"];
+/* ============ 꾸미기·상점 (66항 1탭 설명·2탭 구매, 68항 소모품 탭) ============ */
+const DECO_TABS = ["furniture", "costume", "theme", "consumable"];
+const DECO_TAB_ART = {
+  furniture: { icon:"sofa", color:"#f2994a", label:"tabFurniture" },
+  costume: { icon:"bow", color:"#e87ab0", label:"tabCostume" },
+  theme: { icon:"home", color:"#8f7fd8", label:"tabTheme" },
+  consumable: { icon:"bubble", color:"#56ccf2", label:"tabConsumable" },
+};
+let shopDetail = null; // {kind, id}
 function decoCard(x, y, w, h, icon, name, label, labelColor, active) {
   ctx.fillStyle = active ? "#fff3cf" : "#f7efdb"; roundRect(x, y, w, h, 12); ctx.fill();
   if (active) { ctx.strokeStyle = "#e8a13a"; ctx.lineWidth = 3; ctx.stroke(); }
@@ -1578,6 +2119,27 @@ function decoCard(x, y, w, h, icon, name, label, labelColor, active) {
   } else fitText(label.text, x + w/2, y + h - 8, w - 6, 11);
   ctx.textAlign = "left";
 }
+function shopItemOf(kind, id) {
+  const list = kind === "furniture" ? FURNITURE : kind === "costume" ? COSTUMES
+    : kind === "theme" ? ROOM_THEMES : CONSUMABLES;
+  return list.find(i => i.id === id) || null;
+}
+function shopOwned(kind, id) {
+  if (kind === "furniture") return save.furniture.includes(id);
+  if (kind === "costume") return save.costumes.includes(id);
+  if (kind === "theme") return id === "default" || save.themes.includes(id);
+  return false;
+}
+function shopActive(kind, id) {
+  if (kind === "furniture") return save.placedFurniture === id;
+  if (kind === "costume") return save.equippedCostume === id;
+  if (kind === "theme") return (save.roomTheme || "default") === id;
+  return false;
+}
+function shopPanelRect() {
+  const two = shopDetail && shopDetail.kind === "consumable" && save.consumables[shopDetail.id] > 0;
+  return two ? { x:30, y:282, w:300, h:372, two:true } : { x:30, y:300, w:300, h:330, two:false };
+}
 function drawDeco() {
   drawRoom();
   ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.fillRect(0,0,W,H);
@@ -1587,14 +2149,14 @@ function drawDeco() {
   ctx.fillStyle = "#7a6a45";
   fitText(t("decoGuide"), 180, 162, 300, 12);
   ctx.textAlign = "left";
-  // 카테고리 탭 (51항)
   DECO_TABS.forEach((tab, i) => {
-    const x = 34 + i * 102, y = 176;
+    const x = 34 + i * 74, y = 176;
     const sel = decoTab === tab;
-    ctx.fillStyle = sel ? "#f2994a" : "#f7efdb"; roundRect(x, y, 94, 46, 23); ctx.fill();
-    drawIcon(tab === "furniture" ? "sofa" : tab === "costume" ? "bow" : "home", x + 19, y + 23, 24);
+    const art = DECO_TAB_ART[tab];
+    ctx.fillStyle = sel ? art.color : "#f7efdb"; roundRect(x, y, 70, 46, 23); ctx.fill();
+    drawIcon(art.icon, x + 13, y + 23, 20);
     ctx.fillStyle = sel ? "#fff" : "#7a6a45"; ctx.textAlign = "center";
-    fitText(t(tab === "furniture" ? "tabFurniture" : tab === "costume" ? "tabCostume" : "tabTheme"), x + 62, y + 28, 60, 13);
+    fitText(t(art.label), x + 44, y + 28, 50, 13);
     ctx.textAlign = "left";
   });
   if (decoTab === "furniture") {
@@ -1615,7 +2177,7 @@ function drawDeco() {
         equipped ? { text: t("equipped") } : owned ? { text: t("ownedEquip") } : { price: c.price },
         owned ? "#5da85d" : "#b8860b", equipped);
     });
-  } else {
+  } else if (decoTab === "theme") {
     ROOM_THEMES.forEach((th, i) => {
       const x = 34 + (i % 2) * 152, y = 238 + Math.floor(i / 2) * 122;
       const owned = th.price === 0 || save.themes.includes(th.id);
@@ -1624,79 +2186,251 @@ function drawDeco() {
         applied ? { text: t("themeApplied") } : owned ? { text: t("themeApply") } : { price: th.price },
         owned ? "#5da85d" : "#b8860b", applied);
     });
+  } else {
+    CONSUMABLES.forEach((c, i) => {
+      const x = 34 + (i % 4) * 76, y = 238 + Math.floor(i / 4) * 92;
+      const qty = save.consumables[c.id] || 0;
+      decoCard(x, y, 68, 84, c.icon, itemName(c.id), { price: c.price }, "#b8860b", false);
+      // 1회용 pill
+      ctx.fillStyle = "rgba(86,204,242,.92)"; roundRect(x + 36, y + 4, 30, 13, 6.5); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+      fitText(t("onceTag"), x + 51, y + 14, 28, 8);
+      ctx.textAlign = "left";
+      if (qty > 0) {
+        ctx.fillStyle = "rgba(255,255,255,.9)"; roundRect(x + 4, y + 62, 30, 16, 6); ctx.fill();
+        ctx.fillStyle = "#1B365D"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("×" + qty, x + 19, y + 74);
+        ctx.textAlign = "left";
+      }
+    });
   }
   ctx.fillStyle = "#4a3b28"; ctx.textAlign = "center";
   fitText(itemName(decoSelected) + " — " + itemDesc(decoSelected), 180, 556, 300, 12.5);
+  ctx.textAlign = "left";
+  if (shopDetail) drawShopDetail();
+}
+function wrapDesc(text, maxChars) {
+  if (text.length <= maxChars) return [text];
+  const mid = Math.floor(text.length / 2);
+  let cut = text.lastIndexOf(" ", mid + 6);
+  if (cut < 6) cut = mid;
+  return [text.slice(0, cut).trim(), text.slice(cut).trim()];
+}
+function drawShopDetail() {
+  const { kind, id } = shopDetail;
+  const item = shopItemOf(kind, id);
+  if (!item) { shopDetail = null; return; }
+  const r = shopPanelRect();
+  ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fffdf4"; ctx.strokeStyle = "#e8d9ae"; ctx.lineWidth = 3;
+  roundRect(r.x, r.y, r.w, r.h, 20); ctx.fill(); ctx.stroke();
+  // 닫기
+  ctx.fillStyle = "#f7efdb"; roundRect(r.x + r.w - 40, r.y + 8, 32, 32, 16); ctx.fill();
+  ctx.fillStyle = "#7a6a45"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("×", r.x + r.w - 24, r.y + 30);
+  drawIcon(item.icon, 180, r.y + 52, 64);
+  ctx.fillStyle = "#1B365D";
+  fitText(itemName(id), 180, r.y + 104, 260, 18);
+  ctx.fillStyle = "#7a6a45";
+  const lines = wrapDesc(itemDesc(id), 24);
+  lines.forEach((ln, i) => fitText(ln, 180, r.y + 126 + i * 19, 264, 13, "normal"));
+  // 미리보기
+  const py = r.y + 196;
+  if (kind === "furniture") {
+    ctx.fillStyle = "#fdf3d8"; roundRect(110, py - 34, 140, 62, 10); ctx.fill();
+    ctx.fillStyle = "#e8cfa0"; ctx.fillRect(110, py + 12, 140, 16);
+    drawIcon(item.icon, 180, py - 2, 46);
+  } else if (kind === "costume") {
+    const prev = save.equippedCostume;
+    save.equippedCostume = id;
+    drawPet(180, py, 0.62);
+    save.equippedCostume = prev;
+  } else if (kind === "theme") {
+    const art = THEME_ART[id] || THEME_ART.default;
+    [art.wall, art.stripe, art.floor].forEach((c, i) => {
+      ctx.fillStyle = c; ctx.strokeStyle = "#d9c48f"; ctx.lineWidth = 2;
+      roundRect(122 + i * 42, py - 24, 36, 44, 8); ctx.fill(); ctx.stroke();
+    });
+  } else {
+    drawIcon(item.icon, 180, py, 52);
+    const qty = save.consumables[id] || 0;
+    if (qty > 0) { ctx.fillStyle = "#1B365D"; fitText(t("ownedCount", { n: qty }), 180, py + 36, 200, 13); }
+  }
+  // 가격 줄 + 버튼
+  const owned = shopOwned(kind, id);
+  const active = shopActive(kind, id);
+  const qtyFull = kind === "consumable" && (save.consumables[id] || 0) >= 99;
+  const insufficient = !owned && save.coins < item.price;
+  ctx.textAlign = "center";
+  if (!owned || kind === "consumable") {
+    ctx.fillStyle = insufficient ? "#e53935" : "#8a6d1f";
+    const line = insufficient
+      ? t("shortLine", { price: item.price, coins: save.coins, short: item.price - save.coins })
+      : t("priceLine", { price: item.price, coins: save.coins, after: save.coins - item.price });
+    fitText(line, 180, r.y + (r.two ? 232 : 238), 276, 13);
+  }
+  const drawBtn = (y, h, label, enabled, color) => {
+    ctx.fillStyle = enabled ? color : "#cfc8b8";
+    roundRect(60, y, 240, h, h / 2); ctx.fill();
+    ctx.fillStyle = "#fff";
+    fitText(label, 180, y + h / 2 + 6, 224, 16);
+  };
+  if (r.two) {
+    const blocked = consumableUseBlocked(id);
+    drawBtn(r.y + 240, 44, buffActiveFor(id) ? t("replaced") : t("use"), !blocked, "#56ccf2");
+    drawBtn(r.y + 292, 48, qtyFull ? t("bagFull") : insufficient ? t("coinShort") : t("buyBtn"),
+      !qtyFull && !insufficient, "#f2994a");
+  } else {
+    const label = owned
+      ? (active ? t("releaseBtn") : kind === "furniture" ? t("place") : kind === "costume" ? t("equip") : t("themeApply"))
+      : qtyFull ? t("bagFull") : insufficient ? t("coinShort") : t("buyBtn");
+    drawBtn(r.y + 252, 48, label, !qtyFull && !insufficient, "#f2994a");
+  }
   ctx.textAlign = "left";
 }
 function buyItem(kind, item) {
   if (save.coins < item.price) { toast(t("needCoins", { price: item.price }), "coin"); return false; }
   save.coins -= item.price;
-  save.decoBadge = true; // 꾸미기 탭 알림 배지 (40항)
+  save.decoBadge = true;
   SFX.coin();
   const key = kind === "furniture" ? "boughtPlace" : kind === "costume" ? "boughtEquip" : "boughtTheme";
   toast(t(key, { item: itemName(item.id) }), item.icon);
   return true;
 }
+function confirmShopDetail() {
+  if (!shopDetail) return false;
+  const now = performance.now();
+  if (now - lastShopBuyAt < 150) return false;
+  const { kind, id } = shopDetail;
+  const item = shopItemOf(kind, id);
+  if (!item) { shopDetail = null; return false; }
+  if (kind === "consumable") {
+    if (!buyConsumable(item)) return false;
+    shopDetail = null;
+    return true;
+  }
+  const owned = shopOwned(kind, id);
+  if (!owned) {
+    if (save.coins < item.price) { toast(t("needCoins", { price: item.price }), "coin"); return false; }
+    lastShopBuyAt = now;
+    if (!buyItem(kind, item)) return false;
+    if (kind === "furniture") save.furniture.push(id);
+    else if (kind === "costume") save.costumes.push(id);
+    else save.themes.push(id);
+  } else lastShopBuyAt = now;
+  // 즉시 배치/착용/적용, 적용 중이면 해제
+  if (kind === "furniture") save.placedFurniture = save.placedFurniture === id ? null : id;
+  else if (kind === "costume") save.equippedCostume = save.equippedCostume === id ? null : id;
+  else save.roomTheme = (save.roomTheme || "default") === id ? null : (id === "default" ? null : id);
+  shopDetail = null;
+  persist(); updateHUD();
+  return true;
+}
+function shopDetailTap(x, y) {
+  const r = shopPanelRect();
+  const { kind, id } = shopDetail;
+  if (x >= r.x + r.w - 40 && x <= r.x + r.w - 8 && y >= r.y + 8 && y <= r.y + 40) { shopDetail = null; return; }
+  if (x < r.x || x > r.x + r.w || y < r.y || y > r.y + r.h) { shopDetail = null; return; }
+  if (r.two && x >= 60 && x <= 300 && y >= r.y + 240 && y <= r.y + 284) {
+    if (useConsumable(id)) shopDetail = null;
+    return;
+  }
+  const by = r.two ? r.y + 292 : r.y + 252;
+  if (x >= 60 && x <= 300 && y >= by && y <= by + 48) confirmShopDetail();
+}
 function decoTap(x, y) {
-  // 탭 전환
+  if (shopDetail) { shopDetailTap(x, y); return; }
   for (let i = 0; i < DECO_TABS.length; i++) {
-    const tx = 34 + i * 102;
-    if (x >= tx && x <= tx + 94 && y >= 176 && y <= 222) {
+    const tx = 34 + i * 74;
+    if (x >= tx && x <= tx + 70 && y >= 176 && y <= 222) {
       decoTab = DECO_TABS[i];
-      decoSelected = decoTab === "furniture" ? "rug" : decoTab === "costume" ? "bow" : "default";
+      decoSelected = decoTab === "furniture" ? "rug" : decoTab === "costume" ? "bow"
+        : decoTab === "theme" ? "default" : "lunchbox";
       SFX.tap();
       return;
     }
   }
   let handled = false;
+  const open = (kind, id) => { handled = true; decoSelected = id; shopDetail = { kind, id }; SFX.tap(); };
   if (decoTab === "furniture") {
     FURNITURE.forEach((f, i) => {
       const fx = 34 + (i % 4) * 76, fy = 238 + Math.floor(i / 4) * 92;
-      if (x >= fx && x <= fx + 68 && y >= fy && y <= fy + 84) {
-        handled = true; decoSelected = f.id;
-        if (!save.furniture.includes(f.id)) {
-          if (!buyItem("furniture", f)) return;
-          save.furniture.push(f.id);
-        }
-        save.placedFurniture = save.placedFurniture === f.id ? null : f.id;
-        persist(); updateHUD();
-      }
+      if (x >= fx && x <= fx + 68 && y >= fy && y <= fy + 84) open("furniture", f.id);
     });
   } else if (decoTab === "costume") {
     COSTUMES.forEach((c, i) => {
       const cx = 34 + (i % 2) * 152, cy = 238 + Math.floor(i / 2) * 122;
-      if (x >= cx && x <= cx + 140 && y >= cy && y <= cy + 110) {
-        handled = true; decoSelected = c.id;
-        if (!save.costumes.includes(c.id)) {
-          if (!buyItem("costume", c)) return;
-          save.costumes.push(c.id);
-        }
-        save.equippedCostume = save.equippedCostume === c.id ? null : c.id;
-        persist(); updateHUD();
-      }
+      if (x >= cx && x <= cx + 140 && y >= cy && y <= cy + 110) open("costume", c.id);
     });
-  } else {
+  } else if (decoTab === "theme") {
     ROOM_THEMES.forEach((th, i) => {
       const cx = 34 + (i % 2) * 152, cy = 238 + Math.floor(i / 2) * 122;
-      if (x >= cx && x <= cx + 140 && y >= cy && y <= cy + 110) {
-        handled = true; decoSelected = th.id;
-        const owned = th.price === 0 || save.themes.includes(th.id);
-        if (!owned) {
-          if (!buyItem("theme", th)) return;
-          save.themes.push(th.id);
-        }
-        save.roomTheme = th.id === "default" ? null : th.id;
-        persist(); updateHUD();
-      }
+      if (x >= cx && x <= cx + 140 && y >= cy && y <= cy + 110) open("theme", th.id);
+    });
+  } else {
+    CONSUMABLES.forEach((c, i) => {
+      const cx = 34 + (i % 4) * 76, cy = 238 + Math.floor(i / 4) * 92;
+      if (x >= cx && x <= cx + 68 && y >= cy && y <= cy + 84) open("consumable", c.id);
     });
   }
   if (!handled) mode = "room";
 }
 function openDeco() {
-  mode = "deco";
+  mode = "deco"; shopDetail = null;
   if (save.decoBadge) { save.decoBadge = false; persist(); updateHUD(); }
 }
+
+/* ============ 가방 바텀시트 (69항) ============ */
+function drawBag() {
+  drawRoom();
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "#fffdf4";
+  ctx.beginPath();
+  ctx.moveTo(0, 700); ctx.lineTo(0, 324); ctx.quadraticCurveTo(0, 300, 24, 300);
+  ctx.lineTo(336, 300); ctx.quadraticCurveTo(360, 300, 360, 324); ctx.lineTo(360, 700);
+  ctx.closePath(); ctx.fill();
+  drawIcon("bag", 40, 330, 30);
+  ctx.fillStyle = "#1B365D"; ctx.textAlign = "left";
+  fitText(t("bagTitle", { n: consumableTotal() }), 62, 338, 240, 18);
+  ctx.fillStyle = "#f7efdb"; roundRect(312, 312, 32, 32, 16); ctx.fill();
+  ctx.fillStyle = "#7a6a45"; ctx.font = "bold 16px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText("×", 328, 334);
+  ctx.textAlign = "left";
+  CONSUMABLES.forEach((c, i) => {
+    const y = 356 + i * 56;
+    const qty = save.consumables[c.id] || 0;
+    const blocked = consumableUseBlocked(c.id);
+    ctx.globalAlpha = qty > 0 ? 1 : 0.45;
+    drawIcon(c.icon, 40, y + 28, 36);
+    ctx.fillStyle = "#4a3b28";
+    fitText(itemName(c.id), 66, y + 24, 150, 14);
+    ctx.fillStyle = "#7a6a45";
+    fitText(qty > 0 ? itemDesc(c.id) : t("bagEmpty"), 66, y + 44, 176, 11, "normal");
+    ctx.fillStyle = "#1B365D"; ctx.font = "bold 13px sans-serif";
+    ctx.fillText("×" + qty, 222, y + 34);
+    ctx.fillStyle = blocked ? "#cfc8b8" : "#56ccf2";
+    roundRect(252, y + 6, 84, 44, 22); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center";
+    fitText(buffActiveFor(c.id) ? t("replaced") : t("use"), 294, y + 34, 76, 14);
+    ctx.textAlign = "left";
+    ctx.globalAlpha = 1;
+  });
+  ctx.fillStyle = "#7a6a45"; ctx.textAlign = "center";
+  fitText(t("bagEmptyGuide"), 180, 656, 320, 12, "normal");
+  ctx.textAlign = "left";
+}
+function bagTap(x, y) {
+  if (y < 300) { mode = "room"; return; }
+  if (x >= 312 && x <= 344 && y >= 312 && y <= 344) { mode = "room"; return; }
+  for (let i = 0; i < CONSUMABLES.length; i++) {
+    const ry = 356 + i * 56;
+    if (x >= 252 && x <= 336 && y >= ry + 6 && y <= ry + 50) {
+      useConsumable(CONSUMABLES[i].id);
+      return;
+    }
+  }
+}
+function openBag() { mode = "bag"; SFX.tap(); }
 
 /* ============ 입력 ============ */
 let pointer = { down:false, x:0, y:0, startX:0, startY:0 };
@@ -1718,7 +2452,13 @@ canvas.addEventListener("pointerdown", (e) => {
   else if (mode === "bath") { bath.kb = false; bathRub(p.x, p.y); }
   else if (mode === "deco") decoTap(p.x, p.y);
   else if (mode === "dex") dexTap(p.x, p.y);
-  else if (mode === "snack" && snack.phase === "cut") { snack.knifeX = Math.max(24, Math.min(336, p.x)); snack.knifeY = p.y; }
+  else if (mode === "bag") bagTap(p.x, p.y);
+  else if (mode === "snack" && snack.phase === "cut") {
+    snack.knifeX = Math.max(24, Math.min(336, p.x)); snack.knifeY = p.y;
+    snack.plateTX = Math.max(80, Math.min(280, p.x));
+    snack.plateTY = Math.max(300, Math.min(430, p.y));
+    snack.vertStartY = p.y;
+  }
   else if (mode === "snack" && snack.phase === "feed") { /* 드래그 시작 */ }
   else if (mode === "room") roomTap(p.x, p.y);
 });
@@ -1728,11 +2468,26 @@ canvas.addEventListener("pointermove", (e) => {
   const p = toGame(e);
   if (mode === "snack" && snack.phase === "cut") {
     snack.knifeX = Math.max(24, Math.min(336, p.x)); snack.knifeY = p.y;
-    // 가이드 선을 가로지르는 스와이프 감지 (판정 확대 42항)
+    snack.plateTX = Math.max(80, Math.min(280, p.x));
+    snack.plateTY = Math.max(300, Math.min(430, p.y));
+    const off = snackOffset();
+    const tip = snackBladeTip();
+    // 가로 스와이프: 지나간 선을 모두 자른다 (날끝 기준 62항)
     for (const lx of snack.lines) {
-      if ((pointer.x - lx) * (p.x - lx) <= 0 && p.y > 270 && p.y < 480) snackCutAt(lx);
+      const lineX = lx + off.x;
+      if ((pointer.x - lineX) * (p.x - lineX) <= 0 && Math.abs(p.x - pointer.x) > 4)
+        snackCutAt(lineX, tip.y);
     }
-    if (p.y > 270 && p.y < 480 && Math.abs(p.x - pointer.x) > 18) snackCutAt(p.x);
+    if (Math.abs(p.x - pointer.x) > 4) snackCutAt(tip.x, tip.y);
+    // 세로 스트로크 40px 이상: 가장 가까운 선 1개 (쿨다운 250ms)
+    if (snack.vertStartY != null && p.y - snack.vertStartY >= 40 &&
+        performance.now() >= snack.vertCoolUntil &&
+        tip.y >= 292 + off.y - 6 && tip.y <= 448 + off.y + 6) {
+      if (snackVerticalStroke(tip.x)) {
+        snack.vertCoolUntil = performance.now() + 250;
+        snack.vertStartY = p.y;
+      }
+    }
   }
   else if (mode === "bath") bathRub(p.x, p.y);
   else if (mode === "room") {
@@ -1748,6 +2503,7 @@ canvas.addEventListener("pointerup", (e) => {
     if (Math.hypot(p.x - 180, p.y - 545) < 110 || p.y > pointer.startY + 40) snackFeed();
   }
   if (mode === "bath" && p.y - pointer.startY > 90) bathRinse();
+  if (mode === "bag" && p.y - pointer.startY > 40 && pointer.startY > 300) mode = "room";
   pointer.down = false; pointer.dist = 0;
 });
 function gainMood() {
@@ -1813,6 +2569,7 @@ document.querySelectorAll(".btn").forEach(b => {
     ac(); SFX.tap();
     const act = b.dataset.act;
     if (mode !== "room" && mode !== "deco" && mode !== "dex") return;
+    shopDetail = null;
     if (act === "snack") startSnack();
     else if (act === "bath") startBath();
     else if (act === "walk") startWalk();
@@ -1823,6 +2580,11 @@ document.getElementById("dexBtn").addEventListener("click", () => {
   if (paused) return;
   ac(); SFX.tap();
   if (mode === "room" || mode === "deco") mode = mode === "dex" ? "room" : "dex";
+});
+document.getElementById("bagBtn").addEventListener("click", () => {
+  if (paused) return;
+  ac();
+  if (mode === "room") openBag();
 });
 
 /* 키보드 대체 조작 */
@@ -1846,7 +2608,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") snack.knifeX = Math.max(40, snack.knifeX - 13);
     else if (e.key === "ArrowRight") snack.knifeX = Math.min(320, snack.knifeX + 13);
     else if (e.key === " " || e.key === "Enter") {
-      if (snack.phase === "cut") snackCutAt(snack.knifeX); else snackFeed();
+      if (snack.phase === "cut") snackCutAt(snack.knifeX, snackBladeTip().y); else snackFeed();
     }
   }
   else if (mode === "bath") {
@@ -1855,7 +2617,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") bath.cursor.x -= step;
     else if (e.key === "ArrowRight") bath.cursor.x += step;
     else if (e.key === "ArrowUp") bath.cursor.y -= step;
-    else if (e.key === "ArrowDown") { bath.cursor.y += step; if (bathCoverage() >= 0.7 && bath.cursor.y > 520) bathRinse(); }
+    else if (e.key === "ArrowDown") { bath.cursor.y += step; if (bathCoverage() >= 0.7 && bath.cursor.y > 500) bathRinse(); }
     bathRub(bath.cursor.x, bath.cursor.y);
   }
   else if (mode === "walk" && (e.key === " " || e.key === "ArrowUp")) walkJump();
@@ -1873,10 +2635,11 @@ function drawLoading() {
   ctx.fillStyle = "#8a7355"; ctx.font = "bold 20px sans-serif"; ctx.textAlign = "center";
   ctx.fillText("puku…", 180, 452); // 언어 판정 전이라 로딩 문구는 한 가지로 통일 ctx.textAlign = "left";
 }
-function syncChrome() { // 모드별 DOM 표시 (53·54항)
-  document.getElementById("dexBtn").style.display = mode === "room" ? "flex" : "none";
+function syncChrome() { // 모드별 DOM 표시 (53·54·69항)
+  document.getElementById("roomBtns").style.display = mode === "room" ? "flex" : "none";
   document.getElementById("evo").style.display = mode === "room" ? "block" : "none";
-  document.getElementById("hud").style.display = (mode === "dex" || mode === "deco") ? "none" : "flex";
+  document.getElementById("hud").style.display = (mode === "dex" || mode === "deco" || mode === "bag") ? "none" : "flex";
+  document.getElementById("buttons").style.display = mode === "bag" ? "none" : "flex";
   document.getElementById("toast").classList.toggle("top", mode === "snack");
 }
 function loop(now) {
@@ -1885,7 +2648,10 @@ function loop(now) {
   if (now - lastWakeCheck >= 500) { lastWakeCheck = now; checkWake(); }
   {
     syncChrome();
-    if (mode === "room" || mode === "deco" || mode === "dex") { if (mode === "deco") drawDeco(); else if (mode === "dex") drawDex(); else drawRoom(); }
+    if (mode === "room" || mode === "deco" || mode === "dex" || mode === "bag") {
+      if (mode === "deco") drawDeco(); else if (mode === "dex") drawDex();
+      else if (mode === "bag") drawBag(); else drawRoom();
+    }
     else if (mode === "snack") drawSnack();
     else if (mode === "bath") drawBath();
     else if (mode === "walk") { updateWalk(dt); drawWalk(); }
