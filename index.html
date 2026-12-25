@@ -44,6 +44,8 @@
   .cell { width: 11px; height: 9px; border-radius: 2px; background: #0002; border: 1px solid #0003; }
   .cell.on.hunger { background: var(--primary); } .cell.on.clean { background: var(--sky); } .cell.on.mood { background: var(--accent); }
   .gauge.low .cells { animation: blink .7s steps(2) infinite; }
+  .glabel { font-size: 10px; font-weight: 800; color: var(--ink-soft); white-space: nowrap; }
+  .btn.locked { opacity: .45; filter: grayscale(.5); }
   @keyframes blink { 50% { opacity: .35; } }
   #coin { background: color-mix(in srgb, var(--card) 80%, transparent); border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; font-weight: 800; color: #8a6d1f; font-size: 15px; }
   #evo {
@@ -56,7 +58,7 @@
     position: absolute; top: auto; bottom: 92px; left: 50%; transform: translateX(-50%) scale(.9);
     background: var(--night); color: var(--card); padding: 8px 18px; border-radius: 20px; font-weight: 700; font-size: 15px;
     opacity: 0; transition: opacity .25s ease-out, transform .25s cubic-bezier(.34,1.3,.64,1); pointer-events: none; z-index: 5;
-    white-space: normal; max-width: calc(100% - 24px); text-align: center; line-height: 1.25;
+    white-space: normal; width: max-content; max-width: calc(100% - 24px); text-align: center; line-height: 1.25;
     overflow-wrap: anywhere; word-break: keep-all;
   }
   #toast.top { bottom: auto; top: 188px; }
@@ -113,6 +115,30 @@
   .btn.badge { position: relative; }
   .btn.badge::after { content: ""; position: absolute; top: 7px; right: 9px; width: 11px; height: 11px;
     border-radius: 50%; background: var(--danger); border: 2px solid var(--card); }
+  @media (max-height: 640px) {
+    #device { padding: 6px; border-radius: 20px; }
+    #hud { padding: 10px 8px 4px; }
+    .gauges { gap: 2px; }
+    .gauge { gap: 3px; }
+    .gauge .pxico { width: 14px; height: 14px; }
+    .glabel { font-size: 8px; }
+    .cell { width: 7px; height: 6px; }
+    #coin { font-size: 12px; padding: 2px 8px; }
+    #coin .pxico { width: 14px; height: 14px; }
+    #evo { top: 58px; left: 8px; font-size: 8px; padding: 3px 6px; line-height: 1.35; }
+    #evo .bar { width: 24px; }
+    #roomBtns { top: 112px; left: 8px; gap: 5px; }
+    #dexBtn, #bagBtn { min-height: 32px; font-size: 10px; padding: 3px 8px 3px 5px; gap: 3px; }
+    #dexBtn .pxico, #bagBtn .pxico { width: 16px; height: 16px; }
+    #buttons { padding: 6px 6px 8px; gap: 4px; }
+    .btn { height: 46px; border-radius: 12px; }
+    .btn .pxico { width: 20px; height: 20px; }
+    .btn small { font-size: 9px; white-space: nowrap; }
+    #toast { bottom: 60px; font-size: 12px; padding: 6px 12px; max-width: calc(100% - 16px); }
+    #toast.top { top: 118px; }
+    #toast .pxico { width: 16px; height: 16px; }
+    #adBtn { bottom: 100px; min-height: 40px; font-size: 11px; padding: 6px 10px; }
+  }
   
 </style>
 </head>
@@ -121,9 +147,9 @@
   <canvas id="game" width="360" height="700" role="img" aria-label="PUKUPET"></canvas>
   <div id="hud">
     <div class="gauges">
-      <div class="gauge" id="g-hunger" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><canvas class="pxico" width="28" height="28" data-icon="rice"></canvas><div class="cells"></div></div>
-      <div class="gauge" id="g-clean" role="meter" aria-label="Clean" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"><canvas class="pxico" width="28" height="28" data-icon="bubble"></canvas><div class="cells"></div></div>
-      <div class="gauge" id="g-mood" role="meter" aria-label="Mood" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4"><canvas class="pxico" width="28" height="28" data-icon="heart"></canvas><div class="cells"></div></div>
+      <div class="gauge" id="g-hunger" role="meter" aria-label="Hunger" aria-valuemin="0" aria-valuemax="5" aria-valuenow="3"><canvas class="pxico" width="28" height="28" data-icon="rice"></canvas><span class="glabel">Hunger</span><div class="cells"></div></div>
+      <div class="gauge" id="g-clean" role="meter" aria-label="Clean" aria-valuemin="0" aria-valuemax="4" aria-valuenow="3"><canvas class="pxico" width="28" height="28" data-icon="bubble"></canvas><span class="glabel">Clean</span><div class="cells"></div></div>
+      <div class="gauge" id="g-mood" role="meter" aria-label="Mood" aria-valuemin="0" aria-valuemax="6" aria-valuenow="4"><canvas class="pxico" width="28" height="28" data-icon="heart"></canvas><span class="glabel">Mood</span><div class="cells"></div></div>
     </div>
     <div id="coin"><canvas class="pxico" width="28" height="28" data-icon="coin"></canvas><span id="coinNum">0</span></div>
   </div>
@@ -997,6 +1023,7 @@ function updateHUD() {
     }
     g.classList.toggle("low", save.gauges[key] <= GAUGE_SPEC[key].low);
     g.setAttribute("aria-label", t("gauge_" + key));
+    const gl = g.querySelector(".glabel"); if (gl) gl.textContent = t("gauge_" + key);
     g.setAttribute("aria-valuemax", GAUGE_SPEC[key].max);
     g.setAttribute("aria-valuenow", save.gauges[key]);
   }
@@ -1018,7 +1045,10 @@ function updateHUD() {
     (save.petName ? " · " + save.petName : "");
   document.querySelectorAll(".btn").forEach(b => {
     const map = { snack:"hunger", bath:"clean", walk:"mood" };
-    b.classList.toggle("low", map[b.dataset.act] && save.gauges[map[b.dataset.act]] <= GAUGE_SPEC[map[b.dataset.act]].low);
+    const eggLocked = save.stage === "egg" && !save.companion && b.dataset.act !== "deco";
+    b.classList.toggle("locked", eggLocked);
+    if (eggLocked) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    b.classList.toggle("low", !!(map[b.dataset.act] && save.gauges[map[b.dataset.act]] <= GAUGE_SPEC[map[b.dataset.act]].low));
     if (b.dataset.act === "deco") b.classList.toggle("badge", !!save.decoBadge);
     const bb = b.querySelector(".buffBadge");
     if (bb) {
@@ -3099,9 +3129,8 @@ function loop(now) {
   SDK.gameReady();
   window.__pukuReady = true;
   requestAnimationFrame(loop);
-  if (save.stage === "egg" && !save.companion) toast(t("eggStart"), "egg");
-  else if (save.stage === "sleeping") toast(t("sleeping"), "moon");
-  else toast(t("ready"));
+  if (save.stage === "sleeping") toast(t("sleeping"), "moon");
+  else if (save.stage !== "egg" || save.companion) toast(t("ready"));
 })();
 </script>
 
