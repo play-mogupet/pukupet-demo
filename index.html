@@ -134,9 +134,9 @@
     .btn { height: 46px; border-radius: 12px; }
     .btn .pxico { width: 20px; height: 20px; }
     .btn small { font-size: 9px; white-space: nowrap; }
-    #toast { bottom: 60px; font-size: 12px; padding: 6px 12px; max-width: calc(100% - 16px); }
+    #toast { bottom: 60px; font-size: 11px; padding: 5px 9px; gap: 5px; max-width: calc(100% - 16px); }
     #toast.top { top: 118px; }
-    #toast .pxico { width: 16px; height: 16px; }
+    #toast .pxico { width: 14px; height: 14px; }
     #adBtn { bottom: 100px; min-height: 40px; font-size: 11px; padding: 6px 10px; }
   }
   
@@ -315,7 +315,7 @@ const I18N = {
     decoTitle:"방 꾸미기 · {coins}", placed:"배치 중", place:"배치하기",
     costume:"코스튬", equipped:"착용 중", equip:"착용하기",
     needCoins:"코인이 부족해요 ({price})", bought:"{item} 구매!",
-    walkTap:"터치해서 점프!", walkJump:"점프!", dexBtn:"도감", dexGuide:"교체할 펫을 눌러 바로 함께할 수 있어요", dexAxisGuide:"만나는 길", axisName_bath:"목욕", axisName_snack:"간식", axisName_walk:"산책", dexPopupGuide:"눌러서 함께해요", dexSelect:"선택", dexCurrent:"함께하는 중", dexLocked:"아직 못 만났어요", companionPlay:"이 펫과 함께하기", companionBack:"원래대로", closeBtn:"닫기", companionToast:"{name}이(가) 함께해요!", companionBackToast:"원래 펫으로 돌아왔어요", boughtPlace:"{item} 구매! 꾸미기 탭에서 바로 배치!", boughtEquip:"{item} 구매! 꾸미기 탭에서 바로 장착!", boughtTheme:"{item} 구매! 꾸미기 탭 · 방 테마에서 바로 적용!", ownedPlace:"보유·배치", ownedEquip:"보유·장착", decoGuide:"보유한 아이템을 누르면 바로 장착·배치돼요", tabFurniture:"가구", tabCostume:"코스튬", tabTheme:"방 테마", themeApply:"적용하기", themeApplied:"적용 중", theme_default:"기본 방", theme_sakura:"벚꽃 방", theme_starry:"별빛 밤하늘 방", theme_mint:"민트 숲 방", themeDesc_default:"포근한 기본 방이에요", themeDesc_sakura:"흩날리는 꽃잎의 봄방", themeDesc_starry:"별이 반짝이는 밤방", themeDesc_mint:"싱그러운 숲속 방", tabConsumable:"소모품", bagBtn:"가방", bagTitle:"가방 · 소모품 {n}개", bagEmpty:"아직 산 소모품이 없어요", bagEmptyGuide:"상점 소모품 탭에서 살 수 있어요", bagShopBtn:"상점에서 소모품 사기", use:"사용", used:"{item} 사용!", ownedCount:"보유 ×{n}", onceTag:"1회용", undo:"되돌리기", undone:"{item} 사용을 되돌렸어요", gaugeFull:"이미 가득 찼어요", bagFull:"가방이 가득 찼어요", replaceWith:"{item}(으)로 교체할까요?", replaced:"교체됐어요", badgeCharm:"부적 ×{n}", badgePerfect:"완벽 ×{n}", badgeGloves:"장갑 ×{n}", badgeMask:"안대 ×{n}", sleepCutToast:"수면 2시간 줄었어요 · 4시간", boughtConsumable:"{item} 1개 샀어요 · 가방에서 쓸 수 있어요", cons_lunchbox:"든든 도시락", cons_bathbomb:"비누 목욕볼", cons_charm:"행운의 산책 부적", cons_gloves:"반짝 장갑", cons_mask:"꿀잠 안대", consDesc_lunchbox:"배고픔 +3 바로 채워요", consDesc_bathbomb:"청결 +2 · 다음 목욕 완벽 판정", consDesc_charm:"다음 산책 장애물 0 · 클로버 확정 +20", consDesc_gloves:"다음 돌봄 3회 만점 · 코인 +15씩", consDesc_mask:"다음 수면 2시간 단축 · 6시간 → 4시간", buyBtn:"구매하기", releaseBtn:"해제", coinShort:"코인 부족", priceLine:"가격 {price} · 보유 {coins} · 구매 후 {after}", shortLine:"가격 {price} · 보유 {coins} · 부족 {short}", loading:"ぷく…", gauge_hunger:"배고픔", gauge_clean:"청결", gauge_mood:"기분", mode_room:"방", ariaCanvas:"{name}, 배고픔 {hunger}/{hungerMax}, 청결 {clean}/{cleanMax}, 기분 {mood}/{moodMax}, 코인 {coins}", adCoinBtn:"광고 보고 코인 +{coins} 더 받기", adCoinDone:"광고 고마워요! 코인 +{coins}", adCoinNone:"지금은 광고가 없어요. 괜찮아요!" },
+    walkTap:"터치해서 점프!", walkJump:"점프!", dexBtn:"도감", dexGuide:"교체할 펫을 눌러 바로 함께할 수 있어요", dexAxisGuide:"만나는 길", axisName_bath:"목욕", axisName_snack:"간식", axisName_walk:"산책", dexPopupGuide:"눌러서 함께해요", dexSelect:"선택", dexCurrent:"함께하는 중", dexLocked:"아직 못 만났어요", companionPlay:"이 펫과 함께하기", companionBack:"원래대로", closeBtn:"닫기", companionToast:"{name}이(가) 함께해요!", companionBackToast:"원래 펫으로 돌아왔어요", boughtPlace:"{item} 구매! 꾸미기 탭에서 바로 배치!", boughtEquip:"{item} 구매! 꾸미기 탭에서 바로 장착!", boughtTheme:"{item} 구매! 꾸미기 탭 · 방 테마에서 바로 적용!", ownedPlace:"보유·배치", ownedEquip:"보유·장착", decoGuide:"보유한 아이템을 누르면 바로 장착·배치돼요", tabFurniture:"가구", tabCostume:"코스튬", tabTheme:"방 테마", themeApply:"적용하기", themeApplied:"적용 중", theme_default:"기본 방", theme_sakura:"벚꽃 방", theme_starry:"별빛 밤하늘 방", theme_mint:"민트 숲 방", themeDesc_default:"포근한 기본 방이에요", themeDesc_sakura:"흩날리는 꽃잎의 봄방", themeDesc_starry:"별이 반짝이는 밤방", themeDesc_mint:"싱그러운 숲속 방", tabConsumable:"소모품", bagBtn:"가방", bagTitle:"가방 · 소모품 {n}개", bagEmpty:"아직 산 소모품이 없어요", bagEmptyGuide:"상점 소모품 탭에서 살 수 있어요", bagShopBtn:"상점에서 소모품 사기", use:"사용", used:"{item} 사용!", ownedCount:"보유 ×{n}", onceTag:"1회용", undo:"되돌리기", undone:"{item} 사용을 되돌렸어요", gaugeFull:"이미 가득 찼어요", bagFull:"가방이 가득 찼어요", replaceWith:"{item}(으)로 교체할까요?", replaced:"교체됐어요", badgeCharm:"부적 ×{n}", badgePerfect:"완벽 ×{n}", badgeGloves:"장갑 ×{n}", badgeMask:"안대 ×{n}", sleepCutToast:"수면 2시간 줄었어요 · 4시간", boughtConsumable:"{item} 1개 샀어요 · 가방에서 쓸 수 있어요", cons_lunchbox:"든든 도시락", cons_bathbomb:"비누 목욕볼", cons_charm:"행운의 산책 부적", cons_gloves:"반짝 장갑", cons_mask:"꿀잠 안대", consDesc_lunchbox:"배고픔 +3 바로 채워요", consDesc_bathbomb:"청결 +2 · 다음 목욕 완벽 판정", consDesc_charm:"다음 산책 장애물 0 · 클로버 확정 +20", consDesc_gloves:"다음 돌봄 3회 만점 · 코인 +15씩", consDesc_mask:"다음 수면 2시간 단축 · 6시간 → 4시간", buyBtn:"구매하기", releaseBtn:"해제", coinShort:"코인 부족", priceLine:"가격 {price} · 보유 {coins} · 구매 후 {after}", shortLine:"가격 {price} · 보유 {coins} · 부족 {short}", loading:"ぷく…", gauge_hunger:"배고픔", gauge_clean:"청결", gauge_mood:"기분", mode_room:"방", ariaCanvas:"{name}, 배고픔 {hunger}/{hungerMax}, 청결 {clean}/{cleanMax}, 기분 {mood}/{moodMax}, 코인 {coins}", snackComboResult:"최고 콤보 x{mult} · 보너스 +{bonus}", adCoinBtn:"광고 보고 코인 +{coins} 더 받기", adCoinDone:"광고 고마워요! 코인 +{coins}", adCoinNone:"지금은 광고가 없어요. 괜찮아요!" },
   ja: { snack:"おやつ", bath:"おふろ", walk:"おさんぽ", deco:"もようがえ",
     axis_snack:"くいしんぼう", axis_bath:"きれいずき", axis_walk:"げんき",
     type_snack:"くいしんぼうタイプ", type_bath:"きれいずきタイプ", type_walk:"げんきタイプ",
@@ -335,7 +335,7 @@ const I18N = {
     decoTitle:"もようがえ · {coins}", placed:"設置中", place:"設置する",
     costume:"コスチューム", equipped:"着用中", equip:"着用する",
     needCoins:"コインが足りないよ（{price}）", bought:"{item} を買ったよ！",
-    walkTap:"タップでジャンプ!", walkJump:"ジャンプ!", dexBtn:"ずかん", dexGuide:"チェンジしたいペットをタップすると、すぐいっしょになれるよ", dexAxisGuide:"出会う道", axisName_bath:"おふろ", axisName_snack:"おやつ", axisName_walk:"おさんぽ", dexPopupGuide:"タップでいっしょに", dexSelect:"えらぶ", dexCurrent:"いっしょ中", dexLocked:"まだ会ってない", companionPlay:"このペットといっしょに", companionBack:"もとにもどす", closeBtn:"とじる", companionToast:"{name}といっしょだよ!", companionBackToast:"もとのペットにもどったよ", boughtPlace:"{item}を買ったよ!もようがえですぐ設置!", boughtEquip:"{item}を買ったよ!もようがえですぐ着用!", boughtTheme:"{item}を買ったよ!もようがえ・部屋テーマですぐ適用!", ownedPlace:"持ってる・設置", ownedEquip:"持ってる・着用", decoGuide:"持っているアイテムをタップするとすぐ着用・設置できるよ", tabFurniture:"家具", tabCostume:"コスチューム", tabTheme:"部屋テーマ", themeApply:"適用する", themeApplied:"適用中", theme_default:"基本の部屋", theme_sakura:"桜の部屋", theme_starry:"星空の部屋", theme_mint:"ミントの森の部屋", themeDesc_default:"ほっこり基本の部屋だよ", themeDesc_sakura:"花びら舞う春の部屋", themeDesc_starry:"星がきらめく夜の部屋", themeDesc_mint:"さわやかな森の部屋", tabConsumable:"消耗品", bagBtn:"バッグ", bagTitle:"バッグ・消耗品{n}個", bagEmpty:"まだ持っていないよ", bagEmptyGuide:"おみせの消耗品タブで買えるよ", bagShopBtn:"おみせで消耗品を買う", use:"つかう", used:"{item}をつかったよ!", ownedCount:"所持×{n}", onceTag:"1回", undo:"もどす", undone:"{item}を使う前にもどしたよ", gaugeFull:"もう満タンだよ", bagFull:"バッグがいっぱいだよ", replaceWith:"{item}に入れ替える?", replaced:"入れ替えたよ", badgeCharm:"お守り×{n}", badgePerfect:"完璧×{n}", badgeGloves:"手袋×{n}", badgeMask:"アイマスク×{n}", sleepCutToast:"睡眠2時間短縮・4時間", boughtConsumable:"{item}を1個買ったよ・バッグで使えるよ", cons_lunchbox:"しっかりお弁当", cons_bathbomb:"せっけんバスボム", cons_charm:"幸運のおさんぽお守り", cons_gloves:"きらきら手袋", cons_mask:"ぐっすりアイマスク", consDesc_lunchbox:"おなか+3すぐ回復", consDesc_bathbomb:"きれい+2・次のおふろが完璧", consDesc_charm:"次のおさんぽ障害物なし・クローバー確定", consDesc_gloves:"次のお世話3回が満点・コイン+15", consDesc_mask:"次の睡眠2時間短縮・6→4時間", buyBtn:"買う", releaseBtn:"はずす", coinShort:"コイン不足", priceLine:"価格{price}・所持{coins}・購入後{after}", shortLine:"価格{price}・所持{coins}・不足{short}", loading:"ぷく…", gauge_hunger:"おなか", gauge_clean:"きれい", gauge_mood:"きぶん", mode_room:"お部屋", ariaCanvas:"{name}、おなか{hunger}/{hungerMax}、きれい{clean}/{cleanMax}、きぶん{mood}/{moodMax}、コイン{coins}", adCoinBtn:"広告を見てコイン+{coins}もらう", adCoinDone:"ありがとう！コイン+{coins}", adCoinNone:"今は広告がないよ。大丈夫！" },
+    walkTap:"タップでジャンプ!", walkJump:"ジャンプ!", dexBtn:"ずかん", dexGuide:"チェンジしたいペットをタップすると、すぐいっしょになれるよ", dexAxisGuide:"出会う道", axisName_bath:"おふろ", axisName_snack:"おやつ", axisName_walk:"おさんぽ", dexPopupGuide:"タップでいっしょに", dexSelect:"えらぶ", dexCurrent:"いっしょ中", dexLocked:"まだ会ってない", companionPlay:"このペットといっしょに", companionBack:"もとにもどす", closeBtn:"とじる", companionToast:"{name}といっしょだよ!", companionBackToast:"もとのペットにもどったよ", boughtPlace:"{item}を買ったよ!もようがえですぐ設置!", boughtEquip:"{item}を買ったよ!もようがえですぐ着用!", boughtTheme:"{item}を買ったよ!もようがえ・部屋テーマですぐ適用!", ownedPlace:"持ってる・設置", ownedEquip:"持ってる・着用", decoGuide:"持っているアイテムをタップするとすぐ着用・設置できるよ", tabFurniture:"家具", tabCostume:"コスチューム", tabTheme:"部屋テーマ", themeApply:"適用する", themeApplied:"適用中", theme_default:"基本の部屋", theme_sakura:"桜の部屋", theme_starry:"星空の部屋", theme_mint:"ミントの森の部屋", themeDesc_default:"ほっこり基本の部屋だよ", themeDesc_sakura:"花びら舞う春の部屋", themeDesc_starry:"星がきらめく夜の部屋", themeDesc_mint:"さわやかな森の部屋", tabConsumable:"消耗品", bagBtn:"バッグ", bagTitle:"バッグ・消耗品{n}個", bagEmpty:"まだ持っていないよ", bagEmptyGuide:"おみせの消耗品タブで買えるよ", bagShopBtn:"おみせで消耗品を買う", use:"つかう", used:"{item}をつかったよ!", ownedCount:"所持×{n}", onceTag:"1回", undo:"もどす", undone:"{item}を使う前にもどしたよ", gaugeFull:"もう満タンだよ", bagFull:"バッグがいっぱいだよ", replaceWith:"{item}に入れ替える?", replaced:"入れ替えたよ", badgeCharm:"お守り×{n}", badgePerfect:"完璧×{n}", badgeGloves:"手袋×{n}", badgeMask:"アイマスク×{n}", sleepCutToast:"睡眠2時間短縮・4時間", boughtConsumable:"{item}を1個買ったよ・バッグで使えるよ", cons_lunchbox:"しっかりお弁当", cons_bathbomb:"せっけんバスボム", cons_charm:"幸運のおさんぽお守り", cons_gloves:"きらきら手袋", cons_mask:"ぐっすりアイマスク", consDesc_lunchbox:"おなか+3すぐ回復", consDesc_bathbomb:"きれい+2・次のおふろが完璧", consDesc_charm:"次のおさんぽ障害物なし・クローバー確定", consDesc_gloves:"次のお世話3回が満点・コイン+15", consDesc_mask:"次の睡眠2時間短縮・6→4時間", buyBtn:"買う", releaseBtn:"はずす", coinShort:"コイン不足", priceLine:"価格{price}・所持{coins}・購入後{after}", shortLine:"価格{price}・所持{coins}・不足{short}", loading:"ぷく…", gauge_hunger:"おなか", gauge_clean:"きれい", gauge_mood:"きぶん", mode_room:"お部屋", ariaCanvas:"{name}、おなか{hunger}/{hungerMax}、きれい{clean}/{cleanMax}、きぶん{mood}/{moodMax}、コイン{coins}", snackComboResult:"さいこうコンボ x{mult}・ボーナス +{bonus}", adCoinBtn:"広告を見てコイン+{coins}もらう", adCoinDone:"ありがとう！コイン+{coins}", adCoinNone:"今は広告がないよ。大丈夫！" },
   zh: { snack:"點心", bath:"洗澡", walk:"散步", deco:"佈置",
     axis_snack:"貪吃", axis_bath:"愛乾淨", axis_walk:"活力",
     type_snack:"貪吃型", type_bath:"愛乾淨型", type_walk:"活力型",
@@ -355,7 +355,7 @@ const I18N = {
     decoTitle:"佈置房間 · {coins}", placed:"擺放中", place:"擺放",
     costume:"服裝", equipped:"穿戴中", equip:"穿上",
     needCoins:"金幣不夠（{price}）", bought:"買下{item}了！",
-    walkTap:"點擊跳躍!", walkJump:"跳!", dexBtn:"圖鑑", dexGuide:"點擊想更換的寵物，馬上就能一起玩", dexAxisGuide:"相遇方式", axisName_bath:"洗澡", axisName_snack:"點心", axisName_walk:"散步", dexPopupGuide:"點按一起玩", dexSelect:"選擇", dexCurrent:"一起玩中", dexLocked:"還沒遇見", companionPlay:"和這隻寵物一起玩", companionBack:"回到原本", closeBtn:"關閉", companionToast:"和{name}一起玩!", companionBackToast:"回到原本的寵物了", boughtPlace:"買下{item}了!在佈置頁馬上擺放!", boughtEquip:"買下{item}了!在佈置頁馬上穿上!", boughtTheme:"買下{item}了!在佈置·房間主題馬上套用!", ownedPlace:"已擁有·擺放", ownedEquip:"已擁有·穿上", decoGuide:"點按擁有的物品就能馬上穿上·擺放", tabFurniture:"家具", tabCostume:"服裝", tabTheme:"房間主題", themeApply:"套用", themeApplied:"套用中", theme_default:"基本房間", theme_sakura:"櫻花房", theme_starry:"星空房", theme_mint:"薄荷森林房", themeDesc_default:"溫暖的基本房間", themeDesc_sakura:"花瓣飛舞的春日房", themeDesc_starry:"星星閃爍的夜晚房", themeDesc_mint:"清新的森林房", tabConsumable:"消耗品", bagBtn:"包包", bagTitle:"包包・消耗品{n}個", bagEmpty:"還沒有買過消耗品", bagEmptyGuide:"在商店消耗品分頁可以買", bagShopBtn:"去商店買消耗品", use:"使用", used:"使用了{item}!", ownedCount:"擁有×{n}", onceTag:"一次性", undo:"復原", undone:"已復原{item}", gaugeFull:"已經滿了", bagFull:"包包滿了", replaceWith:"要替換成{item}嗎？", replaced:"已替換", badgeCharm:"護符×{n}", badgePerfect:"完美×{n}", badgeGloves:"手套×{n}", badgeMask:"眼罩×{n}", sleepCutToast:"睡眠縮短2小時・4小時", boughtConsumable:"買了1個{item}・可在包包使用", cons_lunchbox:"飽足便當", cons_bathbomb:"香皂沐浴球", cons_charm:"幸運散步護符", cons_gloves:"閃亮手套", cons_mask:"好眠眼罩", consDesc_lunchbox:"飽足+3立刻補滿", consDesc_bathbomb:"乾淨+2・下次洗澡必定完美", consDesc_charm:"下次散步沒有障礙・必得幸運草", consDesc_gloves:"接下來3次照顧滿分・金幣+15", consDesc_mask:"下次睡眠縮短2小時・6→4小時", buyBtn:"購買", releaseBtn:"解除", coinShort:"金幣不足", priceLine:"價格{price}・擁有{coins}・購買後{after}", shortLine:"價格{price}・擁有{coins}・不足{short}", loading:"噗咕…", gauge_hunger:"飽足", gauge_clean:"乾淨", gauge_mood:"心情", mode_room:"房間", ariaCanvas:"{name}，飽足{hunger}/{hungerMax}，乾淨{clean}/{cleanMax}，心情{mood}/{moodMax}，金幣{coins}", adCoinBtn:"看廣告再拿 +{coins} 金幣", adCoinDone:"謝謝你！金幣 +{coins}", adCoinNone:"現在沒有廣告，沒關係！" },
+    walkTap:"點擊跳躍!", walkJump:"跳!", dexBtn:"圖鑑", dexGuide:"點擊想更換的寵物，馬上就能一起玩", dexAxisGuide:"相遇方式", axisName_bath:"洗澡", axisName_snack:"點心", axisName_walk:"散步", dexPopupGuide:"點按一起玩", dexSelect:"選擇", dexCurrent:"一起玩中", dexLocked:"還沒遇見", companionPlay:"和這隻寵物一起玩", companionBack:"回到原本", closeBtn:"關閉", companionToast:"和{name}一起玩!", companionBackToast:"回到原本的寵物了", boughtPlace:"買下{item}了!在佈置頁馬上擺放!", boughtEquip:"買下{item}了!在佈置頁馬上穿上!", boughtTheme:"買下{item}了!在佈置·房間主題馬上套用!", ownedPlace:"已擁有·擺放", ownedEquip:"已擁有·穿上", decoGuide:"點按擁有的物品就能馬上穿上·擺放", tabFurniture:"家具", tabCostume:"服裝", tabTheme:"房間主題", themeApply:"套用", themeApplied:"套用中", theme_default:"基本房間", theme_sakura:"櫻花房", theme_starry:"星空房", theme_mint:"薄荷森林房", themeDesc_default:"溫暖的基本房間", themeDesc_sakura:"花瓣飛舞的春日房", themeDesc_starry:"星星閃爍的夜晚房", themeDesc_mint:"清新的森林房", tabConsumable:"消耗品", bagBtn:"包包", bagTitle:"包包・消耗品{n}個", bagEmpty:"還沒有買過消耗品", bagEmptyGuide:"在商店消耗品分頁可以買", bagShopBtn:"去商店買消耗品", use:"使用", used:"使用了{item}!", ownedCount:"擁有×{n}", onceTag:"一次性", undo:"復原", undone:"已復原{item}", gaugeFull:"已經滿了", bagFull:"包包滿了", replaceWith:"要替換成{item}嗎？", replaced:"已替換", badgeCharm:"護符×{n}", badgePerfect:"完美×{n}", badgeGloves:"手套×{n}", badgeMask:"眼罩×{n}", sleepCutToast:"睡眠縮短2小時・4小時", boughtConsumable:"買了1個{item}・可在包包使用", cons_lunchbox:"飽足便當", cons_bathbomb:"香皂沐浴球", cons_charm:"幸運散步護符", cons_gloves:"閃亮手套", cons_mask:"好眠眼罩", consDesc_lunchbox:"飽足+3立刻補滿", consDesc_bathbomb:"乾淨+2・下次洗澡必定完美", consDesc_charm:"下次散步沒有障礙・必得幸運草", consDesc_gloves:"接下來3次照顧滿分・金幣+15", consDesc_mask:"下次睡眠縮短2小時・6→4小時", buyBtn:"購買", releaseBtn:"解除", coinShort:"金幣不足", priceLine:"價格{price}・擁有{coins}・購買後{after}", shortLine:"價格{price}・擁有{coins}・不足{short}", loading:"噗咕…", gauge_hunger:"飽足", gauge_clean:"乾淨", gauge_mood:"心情", mode_room:"房間", ariaCanvas:"{name}，飽足{hunger}/{hungerMax}，乾淨{clean}/{cleanMax}，心情{mood}/{moodMax}，金幣{coins}", snackComboResult:"最高連擊 x{mult}・獎勵 +{bonus}", adCoinBtn:"看廣告再拿 +{coins} 金幣", adCoinDone:"謝謝你！金幣 +{coins}", adCoinNone:"現在沒有廣告，沒關係！" },
   en: { snack:"Snack", bath:"Bath", walk:"Walk", deco:"Decorate",
     axis_snack:"Muncher", axis_bath:"Neat", axis_walk:"Active",
     type_snack:"Muncher type", type_bath:"Neat type", type_walk:"Active type",
@@ -375,7 +375,7 @@ const I18N = {
     decoTitle:"Room · {coins}", placed:"Placed", place:"Place",
     costume:"Costumes", equipped:"Wearing", equip:"Wear",
     needCoins:"Not enough coins ({price})", bought:"{item} bought!",
-    walkTap:"TAP TO JUMP!", walkJump:"JUMP!", dexBtn:"Collection", dexGuide:"Tap a pet to bring it along right away", dexAxisGuide:"How you meet", axisName_bath:"Bath", axisName_snack:"Snack", axisName_walk:"Walk", dexPopupGuide:"Tap to play together", dexSelect:"Select", dexCurrent:"With you", dexLocked:"Not met yet", companionPlay:"Play with this pet", companionBack:"Back to my pet", closeBtn:"Close", companionToast:"{name} is with you!", companionBackToast:"Back to your pet", boughtPlace:"{item} bought! Place it in Decorate!", boughtEquip:"{item} bought! Wear it in Decorate!", boughtTheme:"{item} bought! Apply it in Decorate · Room Themes!", ownedPlace:"Owned · place", ownedEquip:"Owned · wear", decoGuide:"Tap an owned item to wear or place it", tabFurniture:"Furniture", tabCostume:"Costumes", tabTheme:"Room Themes", themeApply:"Apply", themeApplied:"Applied", theme_default:"Cozy Room", theme_sakura:"Sakura Room", theme_starry:"Starry Night Room", theme_mint:"Mint Forest Room", themeDesc_default:"Your cozy starter room", themeDesc_sakura:"A spring room of drifting petals", themeDesc_starry:"A room of twinkling stars", themeDesc_mint:"A fresh forest room", tabConsumable:"Items", bagBtn:"Bag", bagTitle:"Bag · {n} items", bagEmpty:"No items yet", bagEmptyGuide:"Buy them in the shop's Items tab", bagShopBtn:"Buy items in shop", use:"Use", used:"Used {item}!", ownedCount:"×{n} owned", onceTag:"1 use", undo:"Undo", undone:"Undid {item}", gaugeFull:"Already full", bagFull:"Bag is full", replaceWith:"Replace with {item}?", replaced:"Replaced", badgeCharm:"Charm ×{n}", badgePerfect:"Perfect ×{n}", badgeGloves:"Gloves ×{n}", badgeMask:"Mask ×{n}", sleepCutToast:"Sleep −2h · 4h", boughtConsumable:"Bought {item} · use it from your Bag", cons_lunchbox:"Hearty Lunchbox", cons_bathbomb:"Soap Bath Bomb", cons_charm:"Lucky Walk Charm", cons_gloves:"Sparkle Gloves", cons_mask:"Sweet-Sleep Mask", consDesc_lunchbox:"Fills hunger +3 instantly", consDesc_bathbomb:"Clean +2 · next bath is perfect", consDesc_charm:"Next walk: no obstacles · clover +20", consDesc_gloves:"Next 3 care sessions maxed · +15 coins", consDesc_mask:"Next sleep 2h shorter · 6h → 4h", buyBtn:"Buy", releaseBtn:"Remove", coinShort:"Not enough coins", priceLine:"Price {price} · have {coins} · after {after}", shortLine:"Price {price} · have {coins} · short {short}", loading:"puku…", gauge_hunger:"Hunger", gauge_clean:"Clean", gauge_mood:"Mood", mode_room:"Room", ariaCanvas:"{name}, hunger {hunger}/{hungerMax}, clean {clean}/{cleanMax}, mood {mood}/{moodMax}, coins {coins}", adCoinBtn:"Watch an ad, get +{coins} coins", adCoinDone:"Thanks! +{coins} coins", adCoinNone:"No ad right now. That's OK!" },
+    walkTap:"TAP TO JUMP!", walkJump:"JUMP!", dexBtn:"Collection", dexGuide:"Tap a pet to bring it along right away", dexAxisGuide:"How you meet", axisName_bath:"Bath", axisName_snack:"Snack", axisName_walk:"Walk", dexPopupGuide:"Tap to play together", dexSelect:"Select", dexCurrent:"With you", dexLocked:"Not met yet", companionPlay:"Play with this pet", companionBack:"Back to my pet", closeBtn:"Close", companionToast:"{name} is with you!", companionBackToast:"Back to your pet", boughtPlace:"{item} bought! Place it in Decorate!", boughtEquip:"{item} bought! Wear it in Decorate!", boughtTheme:"{item} bought! Apply it in Decorate · Room Themes!", ownedPlace:"Owned · place", ownedEquip:"Owned · wear", decoGuide:"Tap an owned item to wear or place it", tabFurniture:"Furniture", tabCostume:"Costumes", tabTheme:"Room Themes", themeApply:"Apply", themeApplied:"Applied", theme_default:"Cozy Room", theme_sakura:"Sakura Room", theme_starry:"Starry Night Room", theme_mint:"Mint Forest Room", themeDesc_default:"Your cozy starter room", themeDesc_sakura:"A spring room of drifting petals", themeDesc_starry:"A room of twinkling stars", themeDesc_mint:"A fresh forest room", tabConsumable:"Items", bagBtn:"Bag", bagTitle:"Bag · {n} items", bagEmpty:"No items yet", bagEmptyGuide:"Buy them in the shop's Items tab", bagShopBtn:"Buy items in shop", use:"Use", used:"Used {item}!", ownedCount:"×{n} owned", onceTag:"1 use", undo:"Undo", undone:"Undid {item}", gaugeFull:"Already full", bagFull:"Bag is full", replaceWith:"Replace with {item}?", replaced:"Replaced", badgeCharm:"Charm ×{n}", badgePerfect:"Perfect ×{n}", badgeGloves:"Gloves ×{n}", badgeMask:"Mask ×{n}", sleepCutToast:"Sleep −2h · 4h", boughtConsumable:"Bought {item} · use it from your Bag", cons_lunchbox:"Hearty Lunchbox", cons_bathbomb:"Soap Bath Bomb", cons_charm:"Lucky Walk Charm", cons_gloves:"Sparkle Gloves", cons_mask:"Sweet-Sleep Mask", consDesc_lunchbox:"Fills hunger +3 instantly", consDesc_bathbomb:"Clean +2 · next bath is perfect", consDesc_charm:"Next walk: no obstacles · clover +20", consDesc_gloves:"Next 3 care sessions maxed · +15 coins", consDesc_mask:"Next sleep 2h shorter · 6h → 4h", buyBtn:"Buy", releaseBtn:"Remove", coinShort:"Not enough coins", priceLine:"Price {price} · have {coins} · after {after}", shortLine:"Price {price} · have {coins} · short {short}", loading:"puku…", gauge_hunger:"Hunger", gauge_clean:"Clean", gauge_mood:"Mood", mode_room:"Room", ariaCanvas:"{name}, hunger {hunger}/{hungerMax}, clean {clean}/{cleanMax}, mood {mood}/{moodMax}, coins {coins}", snackComboResult:"Best combo x{mult} · Bonus +{bonus}", adCoinBtn:"Watch an ad, get +{coins} coins", adCoinDone:"Thanks! +{coins} coins", adCoinNone:"No ad right now. That's OK!" },
 };
 const ITEM_NAMES = {
   ko: { rug:"둥근 러그", cushion:"방석", lamp:"별빛 램프", plant:"화분", sofa:"구름 소파", bookshelf:"책장", aquarium:"어항", tv:"미니 TV", bed:"포근 침대", piano:"피아노", fireplace:"벽난로", castle:"캣타워 성", bow:"리본", hat:"밀짚모자", glasses:"동그란 안경", crown:"왕관" },
@@ -650,6 +650,10 @@ const SFX = {
   crack: () => { if (!playSample("crack", .5)) { noise(.08, "highpass", 1200, .16); tone(180, .1, "square", .09, 90); } },
   hatch: () => { playSample("crack", .35); [523,659,784].forEach((f,i)=>setTimeout(()=>tone(f,.18,"triangle",.2),120+i*90)); },
   cut: () => { noise(.12, "highpass", 1800, SFX_GAIN.cut, 600); tone(900, .09, "sawtooth", .07, 300); tone(1400, .06, "sine", .08, 900); },
+  combo: (n, fever) => { const f = [659, 880, 1175][Math.min(2, Math.max(0, n - 1))];
+    tone(f, .14, "triangle", .13, f * 1.5);
+    if (fever) [1047, 1319, 1568].forEach((g, i) => setTimeout(() => tone(g, .18, "triangle", .12), 70 + i * 70)); },
+  pout: () => tone(330, .16, "triangle", .09, 247),
   munch: () => { if (!playSample("munch", .45)) { noise(.09, "lowpass", 900, .26); setTimeout(() => noise(.09, "lowpass", 800, .22), 130); tone(220,.08,"square",.08,140); tone(330,.07,"sine",.06,220); } },
   bubble: () => { const f = 700 + Math.random()*500; tone(f, .06, "sine", .08, 1200); tone(f*1.5, .05, "sine", .05, 1600); noise(.04, "bandpass", 2400, .06); },
   splash: () => { if (!playSample("splash", .4)) { noise(.45, "lowpass", 1400, .24, 500); tone(400, .3, "sine", .12, 900); } },
@@ -1301,15 +1305,17 @@ function drawPetAtlas(x, y, scale, opts, sp) {
   // 표정 오버레이 (57·58·59·60항): 유예 중엔 웃는 얼굴, 유예가 끝나면 수면 표정 단독
   const grace = !opts.species && Date.now() < happyGraceUntil;
   const sleeping = save.stage === "sleeping" && mode === "room" && !opts.species && !grace;
-  const happy = !sleeping && (opts.happy || grace || (!opts.species && Date.now() < happyUntil));
-  const blink = !opts.species && !happy && !sleeping && (performance.now() % 3400) < 130;
-  if (happy || sleeping || blink) { // 원래 눈·입을 지운 셀 위에 표정을 그린다 (59항)
+  const expr = opts.expression || null; // expect|joy|pout — 간식 오버 리액션
+  const happy = !sleeping && (opts.happy || expr === "joy" || grace || (!opts.species && Date.now() < happyUntil));
+  const blink = !opts.species && !happy && !sleeping && !expr && (performance.now() % 3400) < 130;
+  const faceOverlay = happy || sleeping || blink || expr === "expect" || expr === "pout";
+  if (faceOverlay) { // 원래 눈·입을 지운 셀 위에 표정을 그린다 (59항)
     ctx.drawImage(cleanAtlasCell(sp), x - dw / 2, y + bounce - dh / 2 - 6 * scale, dw, dh);
   } else {
     ctx.drawImage(atlasImg, sp.atlas[1] * 96, sp.atlas[0] * 96, 96, 96,
       x - dw / 2, y + bounce - dh / 2 - 6 * scale, dw, dh);
   }
-  if (happy || sleeping || blink) {
+  if (faceOverlay) {
     const a = FACE_ANCHOR[sp.atlas[0] + "," + sp.atlas[1]] || [48, 56, 11, 48, 61];
     const edx = (a[2] || 11) * 124 / 96 * scale;
     const fx = x + (a[0] - 48) * 124 / 96 * scale;
@@ -1317,7 +1323,32 @@ function drawPetAtlas(x, y, scale, opts, sp) {
     const mx = x + ((a[3] != null ? a[3] : a[0]) - 48) * 124 / 96 * scale;
     const my = y + bounce - 68 * scale + (a[4] != null ? a[4] : a[1] + 5) * 124 / 96 * scale;
     ctx.strokeStyle = "#4a3b28"; ctx.lineCap = "round";
-    if (happy) {
+    if (expr === "pout") { // 볼빵빵 삐진 얼굴
+      ctx.fillStyle = "rgba(255,143,163,.9)";
+      for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(fx + sd*(edx + 15*scale), fy + 7*scale, 16*scale, 11*scale, 0, 0, Math.PI*2); ctx.fill(); }
+      ctx.strokeStyle = "#4a3b28"; ctx.lineWidth = Math.max(2.5, 4*scale);
+      for (const sd of [-1,1]) { // 안쪽으로 내려간 눈썹 + 반쯤 감은 눈
+        ctx.beginPath(); ctx.moveTo(fx + sd*edx - sd*7*scale, fy - 11*scale);
+        ctx.lineTo(fx + sd*edx + sd*6*scale, fy - 6*scale); ctx.stroke();
+        ctx.beginPath(); ctx.arc(fx + sd*edx, fy - 4*scale, 6*scale, Math.PI*0.15, Math.PI*0.85); ctx.stroke();
+      }
+      ctx.lineWidth = Math.max(2, 3.5*scale); // 삐죽 입
+      for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(mx + sd*4*scale, my + 3*scale, 4*scale, Math.PI*1.1, Math.PI*1.9); ctx.stroke(); }
+    } else if (expr === "expect") { // 들뜬 기대 얼굴: 큰 눈 + o 입
+      ctx.fillStyle = "rgba(255,143,163,.75)";
+      for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(fx + sd*(edx + 13*scale), fy + 5*scale, 11*scale, 7*scale, 0, 0, Math.PI*2); ctx.fill(); }
+      for (const sd of [-1,1]) {
+        ctx.fillStyle = "#4a3b28";
+        ctx.beginPath(); ctx.arc(fx + sd*edx, fy, 6.5*scale, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(fx + sd*edx + 2*scale, fy - 2.5*scale, 2.4*scale, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(fx + sd*edx - 2*scale, fy + 2.5*scale, 1.4*scale, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = "#4a3b28"; ctx.lineWidth = Math.max(2, 3*scale);
+        ctx.beginPath(); ctx.arc(fx + sd*edx, fy - 8*scale, 6*scale, Math.PI*1.15, Math.PI*1.85); ctx.stroke();
+      }
+      ctx.fillStyle = "#8a4b3a";
+      ctx.beginPath(); ctx.ellipse(mx, my + 1*scale, 4.5*scale, 5.5*scale, 0, 0, Math.PI*2); ctx.fill();
+    } else if (happy) {
       ctx.fillStyle = "rgba(255,143,163,.75)";
       for (const sd of [-1,1]) { ctx.beginPath(); ctx.ellipse(fx + sd*(edx + 13*scale), fy + 5*scale, 11*scale, 7*scale, 0, 0, Math.PI*2); ctx.fill(); }
       ctx.fillStyle = "#fff";
@@ -1328,8 +1359,9 @@ function drawPetAtlas(x, y, scale, opts, sp) {
       }
       ctx.lineWidth = Math.max(2, 3.5*scale); // ω 입
       for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(mx + sd*5*scale, my - 1*scale, 5*scale, Math.PI*0.1, Math.PI*0.9); ctx.stroke(); }
-      drawIcon("spark", x + 44*scale, y + bounce - 26*scale, 20*scale);
-      drawIcon("spark", x - 46*scale, y + bounce - 16*scale, 15*scale);
+      drawIcon("spark", x + 44*scale, y + bounce - 26*scale, (expr === "joy" ? 28 : 20)*scale);
+      drawIcon("spark", x - 46*scale, y + bounce - 16*scale, (expr === "joy" ? 22 : 15)*scale);
+      if (expr === "joy") drawIcon("spark", x, y + bounce - 58*scale, 20*scale);
     } else { // 수면·깜빡임: 감은 눈 + 작은 입 (58항)
       ctx.lineWidth = Math.max(2, 3.5*scale);
       for (const sd of [-1,1]) {
@@ -1390,21 +1422,29 @@ function drawPet(x, y, scale, opts) {
   // 배
   ctx.fillStyle = "#ffffffaa";
   ctx.beginPath(); ctx.ellipse(0, 18, 30, 24, 0, 0, Math.PI * 2); ctx.fill();
-  // 볼 (행복할 때 강조)
-  const happyNow = Date.now() < happyUntil || opts.happy;
-  ctx.fillStyle = happyNow ? "rgba(255,143,163,.8)" : "#ffb3c199";
-  for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*34, 8, happyNow ? 14 : 10, happyNow ? 9 : 6, 0, 0, Math.PI*2); ctx.fill(); }
+  // 볼 (행복할 때 강조, 삐지면 볼빵빵)
+  const fbExpr = opts.expression || null;
+  const happyNow = Date.now() < happyUntil || opts.happy || fbExpr === "joy";
+  ctx.fillStyle = happyNow || fbExpr === "pout" ? "rgba(255,143,163,.85)" : "#ffb3c199";
+  for (const s of [-1,1]) { ctx.beginPath(); ctx.ellipse(s*(fbExpr === "pout" ? 38 : 34), 8,
+    fbExpr === "pout" ? 17 : happyNow ? 14 : 10, fbExpr === "pout" ? 12 : happyNow ? 9 : 6, 0, 0, Math.PI*2); ctx.fill(); }
   // 눈
   const sleeping = save.stage === "sleeping" && mode === "room";
   const expression = opts.expression ||
     (sleeping ? "sleepy" :
      Date.now() < happyUntil ? "happy" :
      (save.gauges.hunger <= GAUGE_SPEC.hunger.low || save.gauges.mood <= GAUGE_SPEC.mood.low) && mode === "room" ? "sad" : "normal");
-  if (expression === "happy") opts = Object.assign({}, opts, { happy: true });
+  if (expression === "happy" || expression === "joy") opts = Object.assign({}, opts, { happy: true });
   ctx.strokeStyle = "#4a3b28"; ctx.fillStyle = "#4a3b28"; ctx.lineWidth = 3.5; ctx.lineCap = "round";
   const blink = (performance.now() % 3400) < 130;
   for (const s of [-1,1]) {
-    if (sleeping || blink || opts.happy) {
+    if (fbExpr === "pout") {
+      ctx.beginPath(); ctx.moveTo(s*12, -16); ctx.lineTo(s*26, -10); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s*19, -6, 6, Math.PI*0.15, Math.PI*0.85); ctx.stroke();
+    } else if (fbExpr === "expect") {
+      ctx.beginPath(); ctx.arc(s*19, -10, 7, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(s*19+2, -13, 2.4, 0, Math.PI*2); ctx.fill(); ctx.fillStyle = "#4a3b28";
+    } else if (sleeping || blink || opts.happy) {
       ctx.beginPath(); ctx.arc(s*19, -8, 7, Math.PI * (opts.happy ? 1.05 : 0.1), Math.PI * (opts.happy ? 1.95 : 0.9)); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(s*19, -10, 5, 0, Math.PI*2); ctx.fill();
@@ -1413,7 +1453,9 @@ function drawPet(x, y, scale, opts) {
   }
   // 입
   ctx.beginPath();
-  if (opts.mouthOpen) { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 8, 9, 11, 0, 0, Math.PI*2); ctx.fill(); }
+  if (fbExpr === "pout") { for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*4, 12, 4, Math.PI*1.1, Math.PI*1.9); ctx.stroke(); } }
+  else if (fbExpr === "expect") { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 9, 4.5, 5.5, 0, 0, Math.PI*2); ctx.fill(); }
+  else if (opts.mouthOpen) { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 8, 9, 11, 0, 0, Math.PI*2); ctx.fill(); }
   else if (opts.happy) { for (const sd of [-1,1]) { ctx.beginPath(); ctx.arc(sd*6, 7, 6, Math.PI*0.1, Math.PI*0.9); ctx.stroke(); } }
   else if (expression === "sad") ctx.arc(0, 16, 7, Math.PI*1.15, Math.PI*1.85), ctx.stroke();
   else if (expression === "sleepy") { ctx.fillStyle = "#8a4b3a"; ctx.ellipse(0, 9, 4, 5, 0, 0, Math.PI*2); ctx.fill(); }
@@ -1654,8 +1696,26 @@ function drawParticles() {
 /* ============ 미니게임: 간식 (62·63항) ============ */
 const snack = { phase:"cut", lines:[110,180,250], cut:[false,false,false], cutAt:[0,0,0], accuracy:[],
   knifeX:180, knifeY:380, cursorX:180, plateX:180, plateY:370, plateTX:180, plateTY:370,
-  vertStartY:null, vertCoolUntil:0, started:0, feedT:0, ingredient:0 };
+  vertStartY:null, vertCoolUntil:0, started:0, feedT:0, ingredient:0,
+  combo:0, bestCombo:0, perfectChain:true, fever:false, face:null, faceUntil:0,
+  hitStopUntil:0, shakeUntil:0, comboPopAt:0, missCoolUntil:0, result:null };
+// 콤보: 정확 절단(가이드선 ±16px) 연속 x2·x3, 3연속이면 피버, 전선 퍼펙트(±7px)면 x5
+const SNACK_COMBO = { accurate: 16, perfect: 7, bonusBase: 3 };
 const SNACK_GUIDE = { width: 3, radius: 28, chevron: 16 };
+function snackMultiplier() {
+  if (snack.bestCombo >= 3) return snack.perfectChain ? 5 : 3;
+  return snack.bestCombo; // 0·1·2
+}
+function snackMiss() { // 빗나감: 콤보 초기화 + 볼빵빵 삐진 얼굴 (잠시 후 기대 얼굴로 복구)
+  const now = performance.now();
+  if (now < snack.missCoolUntil) return false;
+  snack.missCoolUntil = now + 600;
+  snack.combo = 0;
+  snack.face = "pout"; snack.faceUntil = now + 850;
+  if (!REDUCED_MOTION.matches) snack.shakeUntil = now + 160;
+  SFX.pout();
+  return true;
+}
 function snackOffset() { return { x: 0, y: 0 }; } // 접시는 (180, 370)에 고정 — 78항
 function snackBladeTip() { return { x: snack.knifeX, y: snack.knifeY - 26 }; }
 function snackPieceOffset(i) {
@@ -1674,21 +1734,47 @@ function startSnack() {
   snack.knifeX = 180; snack.knifeY = 380; snack.cursorX = 180;
   snack.plateX = snack.plateTX = 180; snack.plateY = snack.plateTY = 370; // 고정 (78항)
   snack.vertStartY = null; snack.vertCoolUntil = 0;
+  snack.combo = 0; snack.bestCombo = 0; snack.perfectChain = true; snack.fever = false;
+  snack.face = null; snack.faceUntil = 0; snack.hitStopUntil = 0; snack.shakeUntil = 0;
+  snack.comboPopAt = 0; snack.missCoolUntil = 0; snack.result = null;
   snack.ingredient = (save.playsByGame.snack || 0) % INGREDIENTS.length;
 }
 function doSnackCut(best, bestD) {
   const off = snackOffset();
+  const now = performance.now();
+  const accurate = bestD <= SNACK_COMBO.accurate;
   snack.cut[best] = true;
-  snack.cutAt[best] = performance.now();
+  snack.cutAt[best] = now;
   for (let i = 0; i < 7; i++) crumbs.push({ x: snack.lines[best] + off.x, y: 330 + off.y + Math.random()*90,
     vx: (Math.random()-.5)*3.4, vy: -Math.random()*2.4, life: 1,
     color: ["#fff3d6","#ffd9a0","#ffb3c1"][i % 3] });
   snack.accuracy.push(Math.max(0.4, 1 - bestD / 60));
-  SFX.cut(); bouncePet(-8);
+  SFX.cut();
+  if (accurate) {
+    snack.combo += 1;
+    snack.bestCombo = Math.max(snack.bestCombo, snack.combo);
+    if (bestD > SNACK_COMBO.perfect) snack.perfectChain = false;
+    snack.comboPopAt = now;
+    // 히트스톱 50ms + 화면 미세 흔들림 + 반짝이 파티클 + 상승 음정
+    if (!REDUCED_MOTION.matches) { snack.hitStopUntil = now + 50; snack.shakeUntil = now + 180; }
+    for (let i = 0; i < 12; i++) sparkles.push({
+      x: snack.lines[best] + off.x, y: 320 + off.y + Math.random()*100,
+      vx: (Math.random()-.5)*5, vy: -Math.random()*4-1, life: 1,
+      color: ["#ffd94d","#fff3d6","#ffb3c1"][i % 3] });
+    SFX.combo(snack.combo, snack.combo >= 3);
+    if (snack.combo >= 3) { // 피버 진입: 과장 점프·눈 반짝임
+      snack.fever = true; snack.face = "joy"; snack.faceUntil = now + 1600; bouncePet(-24);
+    } else if (snack.combo >= 2) {
+      snack.face = "joy"; snack.faceUntil = now + 900; bouncePet(-18);
+    } else bouncePet(-10);
+  } else { // 부정확 절단: 콤보 끊김 + 삐진 얼굴
+    snack.combo = 0; snack.perfectChain = false;
+    snack.face = "pout"; snack.faceUntil = now + 850; bouncePet(-4);
+  }
   if (snack.cut.every(Boolean)) { snack.phase = "feed"; toast(t("snackDrag"), "cake"); }
   return true;
 }
-function snackCutAt(x, y) {
+function snackCutAt(x, y, discrete) {
   const off = snackOffset();
   const tipY = y == null ? snackBladeTip().y : y;
   if (tipY < 292 + off.y - 6 || tipY > 448 + off.y + 6) return false;
@@ -1698,6 +1784,7 @@ function snackCutAt(x, y) {
     if (!snack.cut[i] && d < bestD) { bestD = d; best = i; }
   });
   if (best >= 0 && bestD <= SNACK_GUIDE.radius) return doSnackCut(best, bestD);
+  if (discrete && best >= 0) snackMiss(); // 키보드 등 단발 시도만 빗나감 판정 (드래그 탐색은 제외)
   return false;
 }
 function snackVerticalStroke(x) {
@@ -1707,15 +1794,45 @@ function snackVerticalStroke(x) {
     const d = Math.abs(x - (lx + off.x));
     if (!snack.cut[i] && d < bestD) { bestD = d; best = i; }
   });
-  if (best >= 0) return doSnackCut(best, bestD);
+  if (best >= 0 && bestD <= SNACK_GUIDE.radius) return doSnackCut(best, bestD);
+  if (best >= 0) snackMiss(); // 가이드선에서 멀리 그으면 빗나감
   return false;
 }
 function snackFeed() {
   if (snack.phase !== "feed") return;
   const perf = snack.accuracy.reduce((a,b)=>a+b,0) / 3;
   const mastery = perf >= 0.85;
+  // 콤보 보너스 코인: 기본 3 × 배율(x1·x2·피버 x3·퍼펙트 x5), 피버면 기분 +1 추가
+  const mult = snackMultiplier();
+  const bonus = mult > 0 ? SNACK_COMBO.bonusBase * mult : 0;
+  if (bonus > 0) { save.coins += bonus; popCoin(); }
+  if (snack.fever) save.gauges.mood = Math.min(GAUGE_SPEC.mood.max, save.gauges.mood + 1);
+  snack.result = { mult, bonus, fever: snack.fever,
+    at: performance.now(), until: performance.now() + 2400 };
   SFX.munch(); mode = "room";
   completeCare("snack", perf, mastery, "hunger", 2);
+}
+function drawSnackResult() { // 간식 완료 팝업: 최고 콤보 배지 + 보너스 코인
+  const r = snack.result;
+  if (!r || performance.now() > r.until) return;
+  const now = performance.now();
+  const fade = Math.min(1, (r.until - now) / 400);
+  const pop = REDUCED_MOTION.matches ? 1 : EASE.outBack(Math.min(1, (now - r.at) / 260));
+  const label = t("snackComboResult", { mult: r.mult, bonus: r.bonus });
+  ctx.save();
+  ctx.globalAlpha = fade;
+  ctx.translate(180, 252); ctx.scale(pop, pop);
+  ctx.font = "bold 17px sans-serif";
+  const w = ctx.measureText(label).width + 58;
+  ctx.fillStyle = r.fever ? "#ffd94d" : PAL.card;
+  ctx.strokeStyle = r.fever ? "#c97b4a" : PAL.line; ctx.lineWidth = 3;
+  roundRect(-w/2, -24, w, 48, 24); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#fffdf4"; ctx.beginPath(); ctx.arc(-w/2 + 24, 0, 16, 0, Math.PI*2); ctx.fill();
+  drawIcon("coin", -w/2 + 24, 0, 28);
+  ctx.fillStyle = PAL.ink; ctx.textAlign = "center";
+  ctx.fillText(label, 14, 6);
+  ctx.textAlign = "left";
+  ctx.restore();
 }
 function drawFoodPiece(ing, i) {
   // 로컬 좌표: x -32..32, y -78..78 (조각 64×156)
@@ -1789,6 +1906,11 @@ function drawFoodPiece(ing, i) {
 function drawSnack() {
   // 접시·음식은 (180,370) 고정, 절단 커서선만 손가락을 따라온다 (78항)
   snack.cursorX += (snack.knifeX - snack.cursorX) * 0.35;
+  const now = performance.now();
+  const shaking = !REDUCED_MOTION.matches && now < snack.shakeUntil;
+  ctx.fillStyle = PAL.bg; ctx.fillRect(0,0,W,H);
+  ctx.save();
+  if (shaking) ctx.translate((Math.random()-.5)*6, (Math.random()-.5)*4);
   const off = snackOffset();
   // 체크 식탁보 배경 (63항 장식)
   ctx.fillStyle = PAL.bg; ctx.fillRect(0,0,W,H);
@@ -1807,6 +1929,12 @@ function drawSnack() {
   ctx.translate(off.x, off.y);
   // 냅킨 + 도일리 + 접시(음식별 테두리)
   ctx.fillStyle = "#bfe7f7"; roundRect(16, 286, 70, 52, 8); ctx.fill();
+  if (snack.fever) { // 피버: 황금 글로우 + 반짝이
+    ctx.fillStyle = "rgba(255,201,40,.4)";
+    ctx.beginPath(); ctx.ellipse(180, 372, 158, 104, 0, 0, Math.PI*2); ctx.fill();
+    for (const [sx, sy] of [[52,300],[308,300],[70,448],[290,448],[180,262]])
+      drawIcon("spark", sx, sy + Math.sin(now/240 + sx) * 3, 22);
+  }
   // 77항: 접시 0.92배 축소 — plateTX 극단(146/214)에서도 테두리가 캔버스 안에 들어옴
   ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.ellipse(180, 376, 145, 96, 0, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = ing.rim || "#e8cfa0"; ctx.beginPath(); ctx.ellipse(180, 372, 138, 90, 0, 0, Math.PI*2); ctx.fill();
@@ -1825,6 +1953,7 @@ function drawSnack() {
     ctx.rotate(dx * 0.004);
     ctx.beginPath(); ctx.rect(-35, -82, 70, 164); ctx.clip();
     drawFoodPiece(ing, i);
+    if (snack.fever) { ctx.fillStyle = "rgba(255,201,40,.38)"; ctx.fillRect(-35, -82, 70, 164); }
     ctx.restore();
     // 잘린 단면 띠 (크림·과육)
     ctx.save();
@@ -1885,7 +2014,28 @@ function drawSnack() {
     ctx.fillStyle = "#ffb3d1"; roundRect(-9, 52, 18, 32, 9); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
-  drawPet(180, 560, 0.85, { mouthOpen: snack.phase === "feed", happy: snack.phase === "feed" });
+  if (snack.combo >= 2 || snack.fever) { // 콤보 카운터 배지 (x2·x3·피버 x5!)
+    const pop = REDUCED_MOTION.matches ? 1 : EASE.outBack(Math.min(1, (now - snack.comboPopAt) / 220));
+    const label = snack.fever ? "FEVER x" + snackMultiplier() + "!" : "COMBO x" + snack.combo;
+    ctx.save();
+    ctx.translate(180, 495); ctx.scale(pop, pop); // 토스트(top)와 겹치지 않게 접시 아래
+    ctx.font = "bold 20px sans-serif";
+    const bw = ctx.measureText(label).width + 40;
+    ctx.fillStyle = snack.fever ? "#ffd94d" : PAL.night;
+    ctx.strokeStyle = snack.fever ? "#c97b4a" : PAL.card; ctx.lineWidth = 3;
+    roundRect(-bw/2, -19, bw, 38, 19); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = snack.fever ? PAL.ink : PAL.card; ctx.textAlign = "center";
+    ctx.fillText(label, 0, 7); ctx.textAlign = "left";
+    ctx.restore();
+  }
+  // 펫 오버 리액션: 대기 중 들썩+기대, 콤보/피버 점프·반짝임, 빗나감 볼빵빵
+  const face = now < snack.faceUntil ? snack.face
+    : snack.phase === "feed" ? "joy" : "expect";
+  const bob = face === "expect" && !REDUCED_MOTION.matches
+    ? -Math.abs(Math.sin(now / 180)) * 6 : 0;
+  drawPet(180, 560 + bob, 0.85,
+    { mouthOpen: snack.phase === "feed", happy: face === "joy", expression: face });
+  ctx.restore();
 }
 
 /* ============ 미니게임: 목욕 (64항 3층 거품) ============ */
@@ -2463,7 +2613,7 @@ function drawDex() {
     ctx.textAlign = "center"; ctx.fillStyle = PAL.ink;
     fitText(owned ? speciesName(sp) : "???", x + 47, y + 76, 88, 12);
     ctx.fillStyle = current ? "#a34d08" : owned ? "#357035" : "#6e5f3a";
-    fitText(current ? t("dexCurrent") : owned ? t("dexSelect") : t("dexLocked"), x + 47, y + 92, 88, 12);
+    fitText(current ? t("dexCurrent") : owned ? t("dexSelect") : t("dexLocked"), x + 47, y + 92, owned ? 88 : 76, 12);
     // D1 축 색상 점 (카드 우상단 모서리)
     ctx.fillStyle = AXIS_COLOR[axis];
     ctx.beginPath(); ctx.arc(x + 84, y + 11, 5, 0, Math.PI * 2); ctx.fill();
@@ -3033,7 +3183,7 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") snack.knifeX = Math.max(40, snack.knifeX - 13);
     else if (e.key === "ArrowRight") snack.knifeX = Math.min(320, snack.knifeX + 13);
     else if (e.key === " " || e.key === "Enter") {
-      if (snack.phase === "cut") snackCutAt(snack.knifeX, snackBladeTip().y); else snackFeed();
+      if (snack.phase === "cut") snackCutAt(snack.knifeX, snackBladeTip().y, true); else snackFeed();
     }
   }
   else if (mode === "bath") {
@@ -3078,6 +3228,9 @@ function syncChrome() { // 모드별 DOM 표시 (53·54·69항)
 }
 function loop(now) {
   if (paused) return; // onResume에서 재개
+  if (mode === "snack" && now < snack.hitStopUntil) { // 절단 히트스톱 50ms
+    lastT = now; requestAnimationFrame(loop); return;
+  }
   const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
   if (now - lastWakeCheck >= 500) { lastWakeCheck = now; checkWake(); }
   {
@@ -3090,6 +3243,7 @@ function loop(now) {
     else if (mode === "bath") drawBath();
     else if (mode === "walk") { updateWalk(dt); drawWalk(); }
     drawParticles();
+    drawSnackResult();
   }
   requestAnimationFrame(loop);
 }
